@@ -1,0 +1,47 @@
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+
+type AuthInputProps = {
+  autoComplete: string;
+  icon: LucideIcon;
+  id: string;
+  label: string;
+  name: string;
+  placeholder: string;
+  required?: boolean;
+  type: "email" | "password" | "text";
+  trailingAction?: ReactNode;
+};
+
+export function AuthInput({
+  autoComplete,
+  icon: Icon,
+  id,
+  label,
+  name,
+  placeholder,
+  required = true,
+  type,
+  trailingAction,
+}: AuthInputProps) {
+  return (
+    <div className="grid gap-2">
+      <label className="text-sm font-semibold text-[#335956]" htmlFor={id}>
+        {label}
+      </label>
+      <div className="flex h-14 items-center gap-3 border border-[#d3e0dd] bg-white px-4 text-[#55716e] transition focus-within:border-[#00877a] focus-within:ring-2 focus-within:ring-[#00877a]/15 sm:h-16">
+        <Icon aria-hidden="true" className="shrink-0" size={17} />
+        <input
+          autoComplete={autoComplete}
+          className="w-full min-w-0 border-0 bg-transparent text-sm text-[#173e3b] outline-none placeholder:text-[#829693]"
+          id={id}
+          name={name}
+          placeholder={placeholder}
+          required={required}
+          type={type}
+        />
+        {trailingAction}
+      </div>
+    </div>
+  );
+}

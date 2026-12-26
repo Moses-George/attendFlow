@@ -1,0 +1,8 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/apps/api/.venv/Scripts/python",
+  "python.analysis.root": "${workspaceFolder}/apps/api",
+  "python.analysis.extraPaths": [
+    "${workspaceFolder}/apps/api",
+    "${workspaceFolder}/apps/api/src"
+  ]
+}

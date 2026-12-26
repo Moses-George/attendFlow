@@ -5,12 +5,22 @@ node_modules
 .pnp
 .pnp.js
 
-# Local env files
+# Local environment files and secrets. Keep example templates trackable.
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*
+*.env
+*.env.*
+!.env.example
+!.env.*.example
+!*.env.example
+!*.env.*.example
+
+# Local Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
 
 # Testing
 coverage
@@ -36,3 +46,26 @@ yarn-error.log*
 # Misc
 .DS_Store
 *.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+id_rsa
+id_ed25519
+credentials.json
+service-account*.json
+secrets.json
+secrets.yaml
+secrets.yml
+*.secret
+*.secrets
+
+# Local databases, dumps, and logs
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.backup
+*.sql.gz
+*.log

@@ -1,0 +1,12 @@
+{
+  "name": "api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "uv run fastapi dev src/main.py --port 8000",
+    "start": "uv run fastapi run src/main.py --port 8000",
+    "migrate": "uv run alembic upgrade head",
+    "lint": "uv run ruff check .",
+    "test": "uv run pytest"
+  }
+}

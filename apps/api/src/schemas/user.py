@@ -1,0 +1,146 @@
+import uuid
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
+
+UserRole = Literal["student", "lecturer", "admin"]
+ConsentType = Literal["class_code_only", "optional_face"]
+StudentSetupStep = Literal["device", "consent", "camera"]
+AuthNextStep = Literal["student_setup", "workspace_selection", "dashboard"]
+
+
+class StudentProfileData(BaseModel):
+    matric_number: str | None = Field(default=None, max_length=50)
+    department: str | None = Field(default=None, max_length=120)
+    programme: str | None = Field(default=None, max_length=160)
+    study_level: str | None = Field(default=None, max_length=30)
+    admission_year: int | None = Field(default=None, ge=1900, le=2200)
+
+    model_config = ConfigDict(from_attributes=True, str_strip_whitespace=True)
+
+
+class LecturerProfileData(BaseModel):
+    staff_number: str | None = Field(default=None, max_length=50)
+    department: str | None = Field(default=None, max_length=120)
+    academic_title: str | None = Field(default=None, max_length=80)
+    office_location: str | None = Field(default=None, max_length=120)
+
+    model_config = ConfigDict(from_attributes=True, str_strip_whitespace=True)
+
+
+class AdminProfileData(BaseModel):
+    staff_number: str | None = Field(default=None, max_length=50)
+    department: str | None = Field(default=None, max_length=120)
+    job_title: str | None = Field(default=None, max_length=100)
+
+    model_config = ConfigDict(from_attributes=True, str_strip_whitespace=True)
+
+
+class RoleAssignmentRequest(BaseModel):
+    roles: list[UserRole] = Field(min_length=1)
+    student_profile: StudentProfileData | None = None
+    lecturer_profile: LecturerProfileData | None = None
+    admin_profile: AdminProfileData | None = None
+
+    @model_validator(mode="after")
+    def validate_profiles_match_roles(self):
+        if self.student_profile is not None and "student" not in self.roles:
+            raise ValueError("A student profile requires the student role.")
+        if self.lecturer_profile is not None and "lecturer" not in self.roles:
+            raise ValueError("A lecturer profile requires the lecturer role.")
+        if self.admin_profile is not None and "admin" not in self.roles:
+            raise ValueError("An admin profile requires the admin role.")
+        return self
+
+
+class AdminUserCreate(RoleAssignmentRequest):
+    email: EmailStr
+    password: str = Field(min_length=10, max_length=128)
+    first_name: str | None = Field(default=None, max_length=100)
+    middle_name: str | None = Field(default=None, max_length=100)
+    last_name: str | None = Field(default=None, max_length=100)
+
+
+class UserResponse(BaseModel):
+    id: uuid.UUID
+    email: str
+    first_name: str | None = None
+    middle_name: str | None = None
+    last_name: str | None = None
+    student_profile: StudentProfileData | None = None
+    lecturer_profile: LecturerProfileData | None = None
+    admin_profile: AdminProfileData | None = None
+    is_active: bool
+    created_at: datetime
+    roles: list[UserRole]
+    active_role: UserRole | None = None
+    student_setup_required: bool = False
+    student_setup_step: StudentSetupStep | None = None
+    device_linked: bool = False
+    consent_type: ConsentType | None = None
+    face_setup_completed: bool = False
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class LoginResponse(BaseModel):
+    user: UserResponse
+    next_step: AuthNextStep
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=10, max_length=128)
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=32, max_length=256)
+    new_password: str = Field(min_length=10, max_length=128)
+
+
+class WorkspaceRequest(BaseModel):
+    role: UserRole
+
+
+class UpdateUserRolesRequest(RoleAssignmentRequest):
+    pass
+
+
+class WorkspaceResponse(BaseModel):
+    user: UserResponse
+    next_step: AuthNextStep
+
+
+class StudentConsentRequest(BaseModel):
+    consent_type: ConsentType
+    consent_version: str = Field(min_length=1, max_length=40)
+
+
+class WebAuthnRegistrationVerifyRequest(BaseModel):
+    challenge_id: uuid.UUID
+    credential: dict[str, object]
+    device_name: str = Field(default="This phone", min_length=1, max_length=120)
+
+
+class DeviceRecoveryRequestCreate(BaseModel):
+    reason: str | None = Field(default=None, max_length=1000)
+
+
+class DeviceRecoveryRequestResponse(BaseModel):
+    id: uuid.UUID
+    email: EmailStr
+    reason: str | None
+    status: Literal["pending", "approved", "rejected"]
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
