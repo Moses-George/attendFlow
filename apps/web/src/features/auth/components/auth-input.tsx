@@ -33,11 +33,12 @@ export function AuthInput({
         <Icon aria-hidden="true" className="shrink-0" size={17} />
         <input
           autoComplete={autoComplete}
-          className="w-full min-w-0 border-0 bg-transparent text-sm text-[#173e3b] outline-none placeholder:text-[#829693]"
+          className="w-full min-w-0 appearance-none border-0 bg-transparent text-sm text-[#173e3b] shadow-none outline-none ring-0 placeholder:text-[#829693] focus:border-0 focus:shadow-none focus:outline-none focus:ring-0 focus-visible:outline-none"
           id={id}
           name={name}
           placeholder={placeholder}
           required={required}
+          style={{ border: 0, outline: "none", boxShadow: "none" }}
           type={type}
         />
         {trailingAction}

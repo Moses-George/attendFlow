@@ -26,7 +26,9 @@ const baseQueryWithSessionHandling: BaseQueryFn<
   const result = await rawBaseQuery(args, api, extraOptions);
   if (result.error?.status === 401 && !publicEndpoints.has(api.endpoint)) {
     api.dispatch(sessionCleared());
-    api.dispatch(authApi.util.resetApiState());
+    if (api.endpoint !== "getSession") {
+      api.dispatch(authApi.util.resetApiState());
+    }
   }
   return result;
 };

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useGetSessionQuery } from "@/features/auth/api/auth-api";
 import { getRoleDashboardPath, getStudentSetupPath } from "@/features/auth/role-route";
 import type { UserRole } from "@/features/auth/auth-types";
+import { GlobalLoader } from "@/components/global-loader";
 
 type WithAuthOptions = {
   roles?: UserRole[];
@@ -51,14 +52,7 @@ export function withAuth<P extends object>(
     }, [error, isLoading, pathname, router, user]);
 
     if (isLoading || error || !user) {
-      return (
-        <div
-          aria-live="polite"
-          className="grid min-h-[40vh] place-items-center text-sm text-[#56716e]"
-        >
-          Checking your AttendFlow session…
-        </div>
-      );
+      return <GlobalLoader className="min-h-svh bg-[#f4f8fa]" />;
     }
 
     if (

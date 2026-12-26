@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AuthHeader } from "@/features/auth/components/auth-header";
 import { ResetPasswordForm } from "@/features/auth/components/reset-password-form";
+import { GlobalLoader } from "@/components/global-loader";
 
 export default function ResetPasswordPage() {
   return (
@@ -9,7 +10,7 @@ export default function ResetPasswordPage() {
         description="Choose a new password for your AttendFlow account."
         title="Create a new password"
       />
-      <Suspense fallback={<p className="text-sm text-[#607875]">Loading reset link…</p>}>
+      <Suspense fallback={<GlobalLoader className="min-h-40" />}>
         <ResetPasswordForm />
       </Suspense>
     </>
