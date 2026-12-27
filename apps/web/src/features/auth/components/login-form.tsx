@@ -86,14 +86,13 @@ export function LoginForm() {
       />
       <div className="-mt-1 flex justify-end">
         <Link
-          className="text-sm font-semibold text-[#007f73] hover:text-[#005f57] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#007f73]"
+          className="text-[13px] font-semibold text-[#007f73] hover:text-[#005f57] hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#007f73] sm:text-sm"
           href="/forgot-password"
         >
           Forgot password?
         </Link>
       </div>
       <AuthSubmitButton
-        className="mt-8 sm:mt-12 lg:mt-16"
         disabled={isLoading}
         icon={ArrowRight}
       >

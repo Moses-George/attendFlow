@@ -44,23 +44,23 @@ export function WorkspaceDialog({
       ref={dialogRef}
       style={{ maxWidth: size === "lg" ? "44rem" : "32rem" }}
     >
-      <section className="overflow-hidden rounded-[22px] border border-[#e0e8e6] bg-white shadow-[0_24px_80px_rgba(10,36,38,0.24)]">
-        <header className="flex items-start justify-between gap-5 border-b border-[#e9efed] px-5 py-5 sm:px-7">
+      <section className="overflow-hidden rounded-2xl border border-[#e4e8e7] bg-white shadow-[0_24px_64px_rgba(12,36,38,0.18)]">
+        <header className="flex items-start justify-between gap-5 border-b border-[#edf1f0] px-5 py-4 sm:px-6">
           <div>
-            <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[#0a8274]">AttendFlow workspace</p>
-            <h2 className="m-0 text-xl font-semibold tracking-[-0.025em] text-[#173b3d]" id={titleId}>{title}</h2>
-            {description ? <p className="mb-0 mt-1.5 max-w-xl text-sm leading-relaxed text-[#667b7d]">{description}</p> : null}
+            <p className="mb-1 text-[11px] font-medium text-[#0d7c6e]">AttendFlow</p>
+            <h2 className="m-0 text-[17px] font-semibold tracking-[-0.02em] text-[#0f2426]" id={titleId}>{title}</h2>
+            {description ? <p className="mb-0 mt-1 max-w-xl text-[13px] leading-relaxed text-[#5a6d70]">{description}</p> : null}
           </div>
           <button
             aria-label="Close dialog"
-            className="grid size-9 shrink-0 place-items-center rounded-xl text-[#657a7d] transition hover:bg-[#f1f5f4] hover:text-[#263e42] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b8274]"
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-[#5a6d70] transition hover:bg-[#f2f5f4] hover:text-[#0f2426] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d7c6e]"
             onClick={onClose}
             type="button"
           >
-            <X aria-hidden="true" size={18} />
+            <X aria-hidden="true" size={16} />
           </button>
         </header>
-        <div className="max-h-[min(70svh,36rem)] overflow-y-auto px-5 py-5 sm:px-7 sm:py-6">{children}</div>
+        <div className="max-h-[min(70svh,36rem)] overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
       </section>
     </dialog>
   );

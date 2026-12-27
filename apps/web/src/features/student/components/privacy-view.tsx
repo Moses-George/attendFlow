@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Check, LockKeyhole, Smartphone } from "lucide-react";
+import { ArrowRight, Check, LockKeyhole, ShieldCheck, Smartphone } from "lucide-react";
 import { useSaveAttendanceConsentMutation, useGetSessionQuery } from "@/features/auth/api/auth-api";
 import { getApiErrorMessage } from "@/features/auth/api/error-message";
 import { useToast } from "@/components/toast-provider";
+import { StatusBadge } from "@/components/workspace-ui";
 import { DemoNotice, PageHeading, Panel } from "./student-ui";
 
 export function PrivacyView() {
@@ -38,106 +39,134 @@ export function PrivacyView() {
   return (
     <>
       <PageHeading
+        description="Control what you share and how your attendance device is verified."
         eyebrow="Account"
         title="Privacy & device"
-        description="Control what you share and how you verify."
       />
       {notice ? (
         <p
           aria-live="polite"
-          className="mb-4 rounded-xl border border-[#d0e9e3] bg-[#e5f5f0] p-4 text-sm leading-relaxed text-[#245752]"
+          className="mb-4 rounded-xl border border-[#cde8df] bg-[#ecf8f3] p-3.5 text-[13px] leading-relaxed text-[#0e6f56]"
           role="status"
         >
           {notice}
         </p>
       ) : null}
+
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel>
-          <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-[#008577]">
-            Attendance consent
-          </p>
-          <h2 className="m-0 text-lg font-semibold">
-            {isOptionalFace ? "Optional face checks" : "Code & device only"}
-          </h2>
-          <p className="mb-0 mt-2 text-sm leading-relaxed text-[#59747a]">
-            {isOptionalFace
-              ? "Optional checks are enabled for your attendance flow. You can switch back to code and linked device at any time."
-              : "Biometrics are off. No face template is stored for your account."}
-          </p>
-          {isOptionalFace ? (
-            <button
-              className="mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-[#007f73] hover:underline disabled:opacity-60"
-              disabled={isLoading}
-              onClick={withdrawFaceConsent}
-              type="button"
-            >
-              <Check aria-hidden="true" size={16} />
-              {isLoading ? "Updating preference…" : "Withdraw optional face consent"}
-            </button>
-          ) : (
-            <Link
-              className="mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-[#007f73] hover:underline"
-              href="/student/setup/consent"
-            >
-              Review attendance consent <ArrowRight aria-hidden="true" size={15} />
-            </Link>
-          )}
-        </Panel>
-        <Panel>
-          <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-[#008577]">
-            Linked device
-          </p>
-          <h2 className="m-0 flex items-center gap-2 text-lg font-semibold">
-            <Smartphone aria-hidden="true" className="text-[#008577]" size={19} />
-            {user?.device_linked ? "Phone linked" : "No phone linked"}
-          </h2>
-          <p className="mb-0 mt-2 text-sm leading-relaxed text-[#59747a]">
-            Attendance check-ins use the device registered to your account.
-            Device replacement requests are reviewed by your institution.
-          </p>
-          <Link
-            className="mt-4 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-[#007f73] hover:underline"
-            href="/student/setup/recovery"
-          >
-            Replace or recover device <ArrowRight aria-hidden="true" size={15} />
-          </Link>
-        </Panel>
-        <Panel className="lg:col-span-2">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex items-center justify-between gap-3 text-sm">
-              <span className="text-[#59747a]">Location sharing</span>
-              <span className="font-medium">Off</span>
-            </div>
-            <div className="flex items-center justify-between gap-3 text-sm">
-              <span className="text-[#59747a]">Attendance projections</span>
-              <span className="font-medium">Off by default</span>
-            </div>
-            <div className="flex items-center justify-between gap-3 text-sm sm:col-span-2">
-              <span className="text-[#59747a]">Consent notice</span>
-              <span className="inline-flex items-center gap-1 font-medium">
-                v1 <LockKeyhole aria-hidden="true" size={13} />
+        <Panel className="flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="grid size-9 place-items-center rounded-lg border border-[#d4e9e3] bg-[#ebf6f3] text-[#0d7c6e]">
+                <ShieldCheck aria-hidden="true" size={17} />
               </span>
+              <StatusBadge tone={isOptionalFace ? "info" : "success"}>
+                {isOptionalFace ? "Optional active" : "Biometrics off"}
+              </StatusBadge>
             </div>
+            <h2 className="mb-0 mt-3 text-[15px] font-semibold text-[#0f2426]">
+              {isOptionalFace ? "Optional face checks" : "Code & device only"}
+            </h2>
+            <p className="mb-0 mt-1 text-[13px] leading-relaxed text-[#5a6d70]">
+              {isOptionalFace
+                ? "Optional checks are enabled for your attendance flow. You can switch back to code and linked device at any time."
+                : "Biometrics are off. No face template is stored for your account."}
+            </p>
           </div>
-          <div className="mt-5 border-t border-[#e8eff0] pt-4">
-            <h3 className="m-0 text-sm font-semibold">Your account</h3>
-            <p className="mb-0 mt-2 text-sm text-[#59747a]">{user?.email}</p>
+
+          <div className="mt-5 border-t border-[#edf1f0] pt-3.5">
+            {isOptionalFace ? (
+              <button
+                className="inline-flex h-9 items-center gap-1.5 text-[13px] font-medium text-[#0d7c6e] hover:underline disabled:opacity-60"
+                disabled={isLoading}
+                onClick={withdrawFaceConsent}
+                type="button"
+              >
+                <Check aria-hidden="true" size={15} />
+                {isLoading ? "Updating preference…" : "Withdraw optional face consent"}
+              </button>
+            ) : (
+              <Link
+                className="inline-flex h-9 items-center gap-1.5 text-[13px] font-medium text-[#0d7c6e] hover:underline"
+                href="/student/setup/consent"
+              >
+                Review attendance consent
+                <ArrowRight aria-hidden="true" size={14} />
+              </Link>
+            )}
+          </div>
+        </Panel>
+
+        <Panel className="flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="grid size-9 place-items-center rounded-lg border border-[#e4e8e7] bg-[#f8faf9] text-[#0f2426]">
+                <Smartphone aria-hidden="true" size={17} />
+              </span>
+              <StatusBadge tone={user?.device_linked ? "success" : "warning"}>
+                {user?.device_linked ? "Linked" : "Not linked"}
+              </StatusBadge>
+            </div>
+            <h2 className="mb-0 mt-3 text-[15px] font-semibold text-[#0f2426]">
+              {user?.device_linked ? "Phone linked" : "No phone linked"}
+            </h2>
+            <p className="mb-0 mt-1 text-[13px] leading-relaxed text-[#5a6d70]">
+              Attendance check-ins use the device registered to your account. Device replacement requests are reviewed by your institution.
+            </p>
+          </div>
+
+          <div className="mt-5 border-t border-[#edf1f0] pt-3.5">
+            <Link
+              className="inline-flex h-9 items-center gap-1.5 text-[13px] font-medium text-[#0d7c6e] hover:underline"
+              href="/student/setup/recovery"
+            >
+              Replace or recover device
+              <ArrowRight aria-hidden="true" size={14} />
+            </Link>
+          </div>
+        </Panel>
+
+        <Panel className="lg:col-span-2">
+          <h2 className="m-0 mb-3 text-[14px] font-semibold text-[#0f2426]">
+            Data &amp; account preferences
+          </h2>
+          <dl className="m-0 divide-y divide-[#edf1f0] text-[13px]">
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="text-[#5a6d70]">Location sharing</dt>
+              <dd className="m-0 font-medium text-[#0f2426]">Off</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="text-[#5a6d70]">Attendance projections</dt>
+              <dd className="m-0 font-medium text-[#0f2426]">Off by default</dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="text-[#5a6d70]">Consent notice</dt>
+              <dd className="m-0 inline-flex items-center gap-1 font-mono text-[12px] font-medium text-[#0f2426]">
+                v1 <LockKeyhole aria-hidden="true" className="text-[#78898c]" size={13} />
+              </dd>
+            </div>
+            <div className="flex items-center justify-between gap-3 py-2.5">
+              <dt className="text-[#5a6d70]">Account email</dt>
+              <dd className="m-0 font-medium text-[#0f2426]">{user?.email || "—"}</dd>
+            </div>
             {user?.student_profile?.matric_number ? (
-              <p className="mb-0 mt-1 text-xs text-[#59747a]">
-                Matric number: {user.student_profile.matric_number}
-              </p>
+              <div className="flex items-center justify-between gap-3 py-2.5">
+                <dt className="text-[#5a6d70]">Matric number</dt>
+                <dd className="m-0 font-mono text-[12px] font-medium text-[#0f2426]">
+                  {user.student_profile.matric_number}
+                </dd>
+              </div>
             ) : null}
-          </div>
+          </dl>
         </Panel>
       </div>
-      <p className="mb-0 mt-5 text-xs leading-relaxed text-[#59747a]">
-        Withdrawing consent does not remove your attendance history. Device and
-        attendance records remain subject to your institution’s retention policy.
+
+      <p className="mb-0 mt-5 text-[12px] leading-relaxed text-[#5a6d70]">
+        Withdrawing consent does not remove your attendance history. Device and attendance records remain subject to your institution’s retention policy.
       </p>
-      <div className="mt-5">
+      <div className="mt-4">
         <DemoNotice>
-          Dashboard information shown here is a combination of your account
-          settings and sample device details.
+          Dashboard information shown here is a combination of your account settings and sample device details.
         </DemoNotice>
       </div>
     </>

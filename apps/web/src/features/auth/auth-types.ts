@@ -1,4 +1,37 @@
-export type UserRole = "student" | "lecturer" | "admin";
+export type AdminRole = "department_admin" | "school_admin" | "it_admin";
+export const ADMIN_ROLES: AdminRole[] = [
+  "department_admin",
+  "school_admin",
+  "it_admin",
+];
+export type UserRole = "student" | "lecturer" | AdminRole;
+
+export function isAdminRole(role: string | null | undefined): role is AdminRole {
+  return role === "department_admin" || role === "school_admin" || role === "it_admin";
+}
+
+export function getAdminRoleLabel(role: AdminRole): string {
+  switch (role) {
+    case "school_admin":
+      return "School admin";
+    case "it_admin":
+      return "IT admin";
+    case "department_admin":
+    default:
+      return "Department admin";
+  }
+}
+
+export function getUserRoleLabel(role: UserRole): string {
+  switch (role) {
+    case "student":
+      return "Student";
+    case "lecturer":
+      return "Lecturer";
+    default:
+      return getAdminRoleLabel(role);
+  }
+}
 export type StudentSetupStep = "device" | "consent" | "camera";
 export type AuthNextStep = "student_setup" | "workspace_selection" | "dashboard";
 export type ConsentType = "class_code_only" | "optional_face";

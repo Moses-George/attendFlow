@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { ArrowRight, Check, ChevronRight } from "lucide-react";
-import { Panel } from "@/components/workspace-ui";
+import { AlertCircle, AlertTriangle, ArrowRight, Check, ChevronRight, Info } from "lucide-react";
 import { WorkspaceDialog } from "@/components/workspace-dialog";
 
 export function AdminDialog({
@@ -17,7 +16,11 @@ export function AdminDialog({
   onClose: () => void;
   children: ReactNode;
 }) {
-  return <WorkspaceDialog open={open} title={title} description={description} onClose={onClose}>{children}</WorkspaceDialog>;
+  return (
+    <WorkspaceDialog description={description} onClose={onClose} open={open} title={title}>
+      {children}
+    </WorkspaceDialog>
+  );
 }
 
 export function AdminPageHeader({
@@ -32,11 +35,17 @@ export function AdminPageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex min-w-0 flex-col justify-between gap-4 sm:flex-row sm:items-start lg:mb-7">
+    <div className="mb-6 flex min-w-0 flex-col justify-between gap-3 sm:flex-row sm:items-end">
       <div className="min-w-0">
-        <p className="mb-1 text-[9px] font-bold uppercase tracking-wide text-[#008577] sm:text-[10px]">{eyebrow}</p>
-        <h1 className="m-0 text-[29px] font-bold leading-[1.12] tracking-tight text-[#153b3f] sm:text-[34px] lg:text-[36px]">{title}</h1>
-        {description ? <p className="mb-0 mt-1.5 max-w-3xl text-sm leading-[1.45] text-[#627b80]">{description}</p> : null}
+        <p className="mb-1 text-[11px] font-medium text-[#0d7c6e]">{eyebrow}</p>
+        <h1 className="m-0 text-[22px] font-semibold leading-tight tracking-[-0.025em] text-[#0f2426] sm:text-[26px]">
+          {title}
+        </h1>
+        {description ? (
+          <div className="mb-0 mt-1 max-w-3xl text-[13px] leading-relaxed text-[#5a6d70]">
+            {description}
+          </div>
+        ) : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </div>
@@ -52,14 +61,23 @@ export function ImportPageHeader({
   description: ReactNode;
   action?: ReactNode;
 }) {
-  return <AdminPageHeader eyebrow="Registration import / IMP-027" title={title} description={description} action={action} />;
+  return (
+    <AdminPageHeader
+      action={action}
+      description={description}
+      eyebrow="Registration import / IMP-027"
+      title={title}
+    />
+  );
 }
 
 const buttonStyle = {
-  primary: "border-[#008577] bg-[#008577] text-white hover:bg-[#006f65]",
-  secondary: "border-[#d1e0e1] bg-white text-[#1e454b] hover:bg-[#f3f8f7]",
-  quiet: "border-transparent bg-transparent text-[#007f73] hover:bg-[#e6f3ef]",
-  disabled: "cursor-not-allowed border-[#dce7e7] bg-[#e7eeee] text-[#73898c]",
+  primary:
+    "border-[#0d7c6e] bg-[#0d7c6e] text-white shadow-[0_1px_2px_rgba(12,36,38,0.12)] hover:bg-[#096559]",
+  secondary:
+    "border-[#d6dedd] bg-white text-[#0f2426] shadow-[0_1px_2px_rgba(12,36,38,0.03)] hover:bg-[#f2f5f4]",
+  quiet: "border-transparent bg-transparent text-[#0d7c6e] hover:bg-[#ebf6f3]",
+  disabled: "cursor-not-allowed border-[#e4e8e7] bg-[#f2f5f4] text-[#8c9c9e]",
 };
 
 export function AdminButton({
@@ -78,9 +96,25 @@ export function AdminButton({
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">) {
   const actionless = !href && !props.onClick && props.type !== "submit";
   const isDisabled = disabled || actionless;
-  const style = `inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008577] ${buttonStyle[isDisabled ? "disabled" : variant]} ${className}`;
-  if (href && !isDisabled) return <Link className={style} href={href}>{children}</Link>;
-  return <button className={style} {...props} disabled={isDisabled} title={actionless ? "This action is not available in the local preview." : props.title} type={props.type ?? "button"}>{children}</button>;
+  const style = `inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border px-3.5 text-[12px] font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0d7c6e] ${buttonStyle[isDisabled ? "disabled" : variant]} ${className}`;
+  if (href && !isDisabled) {
+    return (
+      <Link className={style} href={href}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <button
+      className={style}
+      {...props}
+      disabled={isDisabled}
+      title={actionless ? "This action is not available in the local preview." : props.title}
+      type={props.type ?? "button"}
+    >
+      {children}
+    </button>
+  );
 }
 
 export function AdminAction({
@@ -92,7 +126,15 @@ export function AdminAction({
   href: string;
   className?: string;
 }) {
-  return <Link className={`inline-flex items-center gap-1 text-xs font-semibold text-[#007f73] hover:underline ${className}`} href={href}>{children}<ArrowRight aria-hidden="true" size={13} /></Link>;
+  return (
+    <Link
+      className={`inline-flex items-center gap-1 whitespace-nowrap text-[12px] font-medium text-[#0d7c6e] hover:underline ${className}`}
+      href={href}
+    >
+      {children}
+      <ArrowRight aria-hidden="true" size={12} />
+    </Link>
+  );
 }
 
 export function AdminDownloadButton({
@@ -118,17 +160,33 @@ export function AdminDownloadButton({
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  return <AdminButton className={className} onClick={download} variant={variant}>{children}</AdminButton>;
+  return (
+    <AdminButton className={className} onClick={download} variant={variant}>
+      {children}
+    </AdminButton>
+  );
 }
 
-export function AdminBadge({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "green" | "amber" | "red" }) {
+export function AdminBadge({
+  children,
+  tone = "neutral",
+}: {
+  children: ReactNode;
+  tone?: "neutral" | "green" | "amber" | "red";
+}) {
   const toneStyle = {
-    neutral: "bg-[#edf2f3] text-[#60777c]",
-    green: "bg-[#e3f4ed] text-[#16735e]",
-    amber: "bg-[#fff2dc] text-[#9a6822]",
-    red: "bg-[#fbeaec] text-[#ae3744]",
+    neutral: "border-[#e4e8e7] bg-[#f2f5f4] text-[#455a5d]",
+    green: "border-[#cde8df] bg-[#ecf8f3] text-[#0e6f56]",
+    amber: "border-[#f0dfb9] bg-[#fef6e6] text-[#905c0f]",
+    red: "border-[#f2d0d4] bg-[#fdf0f2] text-[#b42334]",
   }[tone];
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold ${toneStyle}`}>{children}</span>;
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium leading-4 ${toneStyle}`}
+    >
+      {children}
+    </span>
+  );
 }
 
 export function AdminTable({
@@ -141,15 +199,36 @@ export function AdminTable({
   className?: string;
 }) {
   return (
-    <div className={`min-w-0 max-w-full overflow-x-auto ${className}`}>
-      <table className="w-full min-w-[700px] border-collapse text-left text-xs">
+    <div className={`-mx-4 min-w-0 overflow-x-auto sm:-mx-5 ${className}`}>
+      <table className="w-full min-w-[660px] border-collapse text-left text-[13px]">
         <thead>
-          <tr className="bg-[#edf4f4] text-[9px] font-semibold uppercase text-[#60797e]">
-            {headers.map((header) => <th className="border-y border-[#dfe9e9] px-3 py-[11px] font-semibold" key={header}>{header}</th>)}
+          <tr className="border-y border-[#e4e8e7] bg-[#f8faf9] text-[11px] font-medium text-[#5a6d70]">
+            {headers.map((header, i) => (
+              <th
+                className={`py-2.5 font-medium ${i === 0 ? "pl-4 pr-3 sm:pl-5" : i === headers.length - 1 ? "pl-3 pr-4 text-right sm:pr-5" : "px-3"}`}
+                key={header}
+              >
+                {header}
+              </th>
+            ))}
           </tr>
         </thead>
-        <tbody>
-          {rows.map((row, rowIndex) => <tr className={`${rowIndex % 2 ? "bg-[#f6f9f9]" : "bg-white"} border-b border-[#e1eaea] text-[#24444a]`} key={rowIndex}>{row.map((cell, cellIndex) => <td className="px-3 py-[10px] align-middle" key={cellIndex}>{cell}</td>)}</tr>)}
+        <tbody className="divide-y divide-[#edf1f0]">
+          {rows.map((row, rowIndex) => (
+            <tr
+              className="text-[#1f3639] transition-colors hover:bg-[#f8faf9]"
+              key={rowIndex}
+            >
+              {row.map((cell, cellIndex) => (
+                <td
+                  className={`py-3 align-middle ${cellIndex === 0 ? "pl-4 pr-3 sm:pl-5" : cellIndex === row.length - 1 ? "pl-3 pr-4 text-right sm:pr-5" : "px-3"}`}
+                  key={cellIndex}
+                >
+                  {cell}
+                </td>
+              ))}
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
@@ -162,23 +241,66 @@ export function AdminCard({
   children,
   className = "",
   contentClassName = "",
+  action,
 }: {
   title?: string;
   description?: string;
   children: ReactNode;
   className?: string;
   contentClassName?: string;
+  action?: ReactNode;
 }) {
   return (
-    <Panel className={`!rounded-[20px] !border-[#e1e9e6] !p-5 !shadow-[0_1px_2px_rgba(21,48,50,0.035),0_10px_30px_rgba(21,48,50,0.025)] lg:!p-6 ${className}`}>
-      {title || description ? <div className="mb-3.5">{title ? <h2 className="m-0 text-[17px] font-semibold leading-tight text-[#173e43]">{title}</h2> : null}{description ? <p className="mb-0 mt-1 text-xs text-[#688187]">{description}</p> : null}</div> : null}
+    <section
+      className={`min-w-0 rounded-xl border border-[#e4e8e7] bg-white p-4 shadow-[0_1px_2px_rgba(12,36,38,0.03)] sm:p-5 ${className}`}
+    >
+      {title || description || action ? (
+        <div className="mb-4 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            {title ? (
+              <h2 className="m-0 text-[14px] font-semibold tracking-[-0.01em] text-[#0f2426]">
+                {title}
+              </h2>
+            ) : null}
+            {description ? (
+              <p className="mb-0 mt-0.5 text-[12px] text-[#5a6d70]">{description}</p>
+            ) : null}
+          </div>
+          {action ? <div className="shrink-0">{action}</div> : null}
+        </div>
+      ) : null}
       <div className={contentClassName}>{children}</div>
-    </Panel>
+    </section>
   );
 }
 
-export function AdminMetricCard({ label, value, note }: { label: string; value: string; note: string }) {
-  return <div className="relative min-h-[140px] overflow-hidden rounded-[20px] border border-[#e1e9e6] bg-white px-6 py-5 shadow-[0_1px_2px_rgba(21,48,50,0.035),0_10px_30px_rgba(21,48,50,0.025)] before:absolute before:inset-y-5 before:left-0 before:w-[3px] before:rounded-r before:bg-[#4b9a89]"><p className="m-0 text-[11px] font-medium tracking-[0.015em] text-[#718186]">{label}</p><p className="mb-0 mt-3 text-[31px] font-semibold leading-none tracking-[-0.04em] text-[#1b393d]">{value}</p><p className="mb-0 mt-3 text-[11px] font-medium text-[#087b70]">{note}</p></div>;
+export function AdminMetricCard({
+  label,
+  value,
+  note,
+  icon,
+}: {
+  label: string;
+  value: string;
+  note: string;
+  icon?: ReactNode;
+}) {
+  return (
+    <div className="group min-w-0 rounded-xl border border-[#e4e8e7] bg-white p-4 shadow-[0_1px_2px_rgba(12,36,38,0.03)] transition-colors hover:border-[#cfd8d6]">
+      <div className="flex items-center justify-between gap-2">
+        <p className="m-0 truncate text-[12px] font-medium text-[#5a6d70]">{label}</p>
+        {icon ? (
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-[#ebf0ef] bg-[#f8faf9] text-[#5a6d70] transition-colors group-hover:text-[#0d7c6e]">
+            {icon}
+          </span>
+        ) : null}
+      </div>
+      <p className="mb-0 mt-2.5 text-[26px] font-semibold leading-none tracking-[-0.035em] text-[#0f2426] tabular-nums">
+        {value}
+      </p>
+      <p className="mb-0 mt-2 truncate text-[11px] font-medium text-[#0d7c6e]">{note}</p>
+    </div>
+  );
 }
 
 export function AdminNotice({
@@ -193,11 +315,23 @@ export function AdminNotice({
   className?: string;
 }) {
   const style = {
-    green: "border-[#d7ebe5] bg-[#e2f3ee] text-[#0d796e]",
-    amber: "border-[#f1ddba] bg-[#fff2d9] text-[#82500b]",
-    red: "border-[#f3d9dd] bg-[#fcebee] text-[#a93140]",
+    green: "border-[#d4e9e3] bg-[#f2faf7] text-[#0b685c]",
+    amber: "border-[#f0dfb9] bg-[#fef9ec] text-[#8c590c]",
+    red: "border-[#f2d0d4] bg-[#fef3f4] text-[#a62333]",
   }[tone];
-  return <aside className={`rounded-2xl border px-4 py-3.5 ${style} ${className}`}><h2 className="m-0 text-sm font-semibold">{title}</h2><div className="mt-1 text-xs leading-relaxed text-[#294e53]">{children}</div></aside>;
+
+  const Icon =
+    tone === "amber" ? AlertTriangle : tone === "red" ? AlertCircle : Info;
+
+  return (
+    <aside className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-3 ${style} ${className}`}>
+      <Icon aria-hidden="true" className="mt-0.5 shrink-0" size={15} />
+      <div className="min-w-0 flex-1">
+        <h2 className="m-0 text-[12px] font-semibold leading-snug">{title}</h2>
+        <div className="mt-0.5 text-[12px] leading-relaxed text-[#3a5054]">{children}</div>
+      </div>
+    </aside>
+  );
 }
 
 const importSteps = [
@@ -211,15 +345,39 @@ const importSteps = [
 
 export function ImportProgress({ current, completed = [] }: { current: number; completed?: number[] }) {
   return (
-    <ol aria-label="Registration import progress" className="grid grid-cols-3 gap-1 rounded-xl border border-[#d8e5e5] bg-white p-2 sm:grid-cols-6 sm:gap-1.5">
+    <ol
+      aria-label="Registration import progress"
+      className="grid grid-cols-2 gap-1 rounded-xl border border-[#e4e8e7] bg-[#f2f5f4] p-1 sm:grid-cols-3 lg:grid-cols-6"
+    >
       {importSteps.map((step, index) => {
         const number = index + 1;
         const active = number === current;
         const done = completed.includes(number) || number < current;
         return (
           <li key={step.number}>
-            <Link aria-current={active ? "step" : undefined} className={`flex min-h-[34px] items-center gap-1.5 rounded-lg px-2 text-[9px] leading-tight sm:px-2.5 sm:text-[10px] ${active ? "bg-[#e2f3ed] font-bold text-[#007f73]" : done ? "text-[#42686a]" : "text-[#667f83]"}`} href={step.href}>
-              <span className="shrink-0 font-bold">{done && !active ? <Check aria-hidden="true" size={12} /> : step.number}</span><span>{step.label}</span>
+            <Link
+              aria-current={active ? "step" : undefined}
+              className={`flex h-9 items-center gap-2 rounded-lg px-2.5 text-[11px] leading-tight transition ${
+                active
+                  ? "bg-white font-semibold text-[#0f2426] shadow-[0_1px_2px_rgba(12,36,38,0.08)]"
+                  : done
+                    ? "font-medium text-[#0e6f56] hover:bg-white/60"
+                    : "text-[#5a6d70] hover:bg-white/50"
+              }`}
+              href={step.href}
+            >
+              <span
+                className={`grid size-5 shrink-0 place-items-center rounded-full font-mono text-[10px] font-semibold ${
+                  active
+                    ? "bg-[#0d7c6e] text-white"
+                    : done
+                      ? "bg-[#ebf6f3] text-[#0d7c6e]"
+                      : "bg-[#e4e8e7] text-[#5a6d70]"
+                }`}
+              >
+                {done && !active ? <Check aria-hidden="true" size={11} /> : step.number}
+              </span>
+              <span className="truncate">{step.label}</span>
             </Link>
           </li>
         );
@@ -229,13 +387,36 @@ export function ImportProgress({ current, completed = [] }: { current: number; c
 }
 
 export function ReadOnlyField({ label, value }: { label: string; value: string }) {
-  return <label className="grid gap-1.5 text-[11px] font-medium text-[#46656b]">{label}<input className="min-h-[42px] rounded-lg border border-[#d3e1e2] bg-white px-3 text-xs text-[#36585e] outline-none" disabled readOnly value={value} /></label>;
+  return (
+    <label className="grid gap-1.5 text-[12px] font-medium text-[#0f2426]">
+      {label}
+      <input
+        className="h-10 rounded-lg border border-[#e4e8e7] bg-[#f8faf9] px-3 text-[13px] text-[#3a5054] outline-none"
+        disabled
+        readOnly
+        value={value}
+      />
+    </label>
+  );
 }
 
 export function DetailRow({ label, value }: { label: string; value: ReactNode }) {
-  return <div className="border-b border-[#e8eeee] pb-2.5 last:border-0 last:pb-0"><p className="m-0 text-[11px] font-semibold text-[#24494e]">{label}</p><div className="mt-0.5 text-xs leading-relaxed text-[#607b80]">{value}</div></div>;
+  return (
+    <div className="border-b border-[#edf1f0] pb-2.5 last:border-0 last:pb-0">
+      <p className="m-0 text-[12px] font-semibold text-[#0f2426]">{label}</p>
+      <div className="mt-0.5 text-[12px] leading-relaxed text-[#5a6d70]">{value}</div>
+    </div>
+  );
 }
 
 export function InlineLink({ href, children }: { href: string; children: ReactNode }) {
-  return <Link className="inline-flex items-center gap-1 text-xs font-semibold text-[#007f73] hover:underline" href={href}>{children}<ChevronRight aria-hidden="true" size={14} /></Link>;
+  return (
+    <Link
+      className="inline-flex items-center gap-1 text-[12px] font-medium text-[#0d7c6e] hover:underline"
+      href={href}
+    >
+      {children}
+      <ChevronRight aria-hidden="true" size={14} />
+    </Link>
+  );
 }

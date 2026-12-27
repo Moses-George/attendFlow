@@ -17,6 +17,7 @@ from schemas.user import (
     AdminProfileData,
     LecturerProfileData,
     StudentProfileData,
+    has_admin_role,
 )
 from services.profiles import sync_role_profiles
 
@@ -25,13 +26,15 @@ SEED_USERS: tuple[
 ] = (
     ("student@attendflow.test", "Sam", None, "Student", ("student",)),
     ("lecturer@attendflow.test", "Lee", None, "Lecturer", ("lecturer",)),
-    ("admin@attendflow.test", "Ari", None, "Admin", ("admin",)),
+    ("admin@attendflow.test", "Ari", None, "DeptAdmin", ("department_admin",)),
+    ("school-admin@attendflow.test", "Nora", None, "SchoolAdmin", ("school_admin",)),
+    ("it-admin@attendflow.test", "Bola", None, "ITAdmin", ("it_admin",)),
     (
         "lecturer-admin@attendflow.test",
         "Taylor",
         "Morgan",
         "Staff",
-        ("lecturer", "admin"),
+        ("lecturer", "department_admin"),
     ),
 )
 
@@ -113,13 +116,28 @@ async def seed_users() -> None:
                     ),
                     admin_profile=(
                         AdminProfileData(
-                            staff_number="ADM-1001"
-                            if email == "admin@attendflow.test"
-                            else "ADM-1002",
-                            department="Computer Science",
-                            job_title="Department Administrator",
+                            staff_number={
+                                "admin@attendflow.test": "ADM-1001",
+                                "lecturer-admin@attendflow.test": "ADM-1002",
+                                "school-admin@attendflow.test": "ADM-1003",
+                                "it-admin@attendflow.test": "ADM-1004",
+                            }.get(email),
+                            department=(
+                                "School Administration"
+                                if "school_admin" in roles
+                                else "IT & Privacy Operations"
+                                if "it_admin" in roles
+                                else "Computer Science"
+                            ),
+                            job_title=(
+                                "School Administrator"
+                                if "school_admin" in roles
+                                else "IT Administrator"
+                                if "it_admin" in roles
+                                else "Department Administrator"
+                            ),
                         )
-                        if "admin" in roles
+                        if has_admin_role(list(roles))
                         else None
                     ),
                 )

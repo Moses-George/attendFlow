@@ -6,8 +6,11 @@ export function getRoleDashboardPath(role: UserRole): string {
       return "/student";
     case "lecturer":
       return "/lecturer";
-    case "admin":
+    case "department_admin":
+    case "school_admin":
       return "/admin";
+    case "it_admin":
+      return "/admin/health";
   }
 }
 

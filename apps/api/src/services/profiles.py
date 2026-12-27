@@ -5,6 +5,7 @@ from schemas.user import (
     LecturerProfileData,
     StudentProfileData,
     UserRole,
+    has_admin_role,
 )
 from models.profiles import AdminProfile, LecturerProfile, StudentProfile
 from models.user import User
@@ -42,7 +43,7 @@ def sync_role_profiles(
             for field, value in values.items():
                 setattr(user.lecturer_profile, field, value)
 
-    if "admin" in roles:
+    if has_admin_role(list(roles)):
         values = (
             admin_profile.model_dump(exclude_unset=True)
             if admin_profile is not None

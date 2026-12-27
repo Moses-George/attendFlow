@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ArrowRight, BookOpen, GraduationCap, Settings2, ShieldCheck } from "lucide-react";
+import { ArrowRight, BookOpen, Building2, GraduationCap, ServerCog, Settings2, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useGetSessionQuery, useSelectWorkspaceMutation, useSignOutMutation } from "../api/auth-api";
@@ -26,10 +26,20 @@ const workspaceDetails: Record<
     description: "Run class sessions, review evidence, and support students.",
     icon: BookOpen,
   },
-  admin: {
+  department_admin: {
     title: "Department admin",
-    description: "Manage department offerings, registration, and assignments.",
+    description: "Manage offerings, registrations, and assignments for your department.",
     icon: Settings2,
+  },
+  school_admin: {
+    title: "School admin",
+    description: "Manage the entire institution, departments, users, policies, and audits.",
+    icon: Building2,
+  },
+  it_admin: {
+    title: "IT admin",
+    description: "Manage system health, privacy operations, model registry, and monitoring.",
+    icon: ServerCog,
   },
 };
 

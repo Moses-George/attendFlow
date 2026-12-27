@@ -4,7 +4,29 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
-UserRole = Literal["student", "lecturer", "admin"]
+AdminRole = Literal["department_admin", "school_admin", "it_admin"]
+ADMIN_ROLES: tuple[AdminRole, ...] = (
+    "department_admin",
+    "school_admin",
+    "it_admin",
+)
+UserRole = Literal[
+    "student",
+    "lecturer",
+    "department_admin",
+    "school_admin",
+    "it_admin",
+]
+
+
+def is_admin_role(role: str | None) -> bool:
+    return role in ADMIN_ROLES
+
+
+def has_admin_role(roles: list[str]) -> bool:
+    return any(role in ADMIN_ROLES for role in roles)
+
+
 ConsentType = Literal["class_code_only", "optional_face"]
 StudentSetupStep = Literal["device", "consent", "camera"]
 AuthNextStep = Literal["student_setup", "workspace_selection", "dashboard"]
@@ -49,8 +71,8 @@ class RoleAssignmentRequest(BaseModel):
             raise ValueError("A student profile requires the student role.")
         if self.lecturer_profile is not None and "lecturer" not in self.roles:
             raise ValueError("A lecturer profile requires the lecturer role.")
-        if self.admin_profile is not None and "admin" not in self.roles:
-            raise ValueError("An admin profile requires the admin role.")
+        if self.admin_profile is not None and not has_admin_role(self.roles):
+            raise ValueError("An admin profile requires an administrator role.")
         return self
 
 

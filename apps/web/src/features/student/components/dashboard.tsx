@@ -3,24 +3,28 @@
 import Link from "next/link";
 import {
   ArrowRight,
-  BookOpen,
+  ArrowUpRight,
   CalendarDays,
+  CheckCircle2,
   Clock3,
   MapPin,
+  TrendingUp,
 } from "lucide-react";
 import { useGetSessionQuery } from "@/features/auth/api/auth-api";
 import {
   attendancePercentage,
+  demoAttendance,
   demoCourses,
   demoLiveClass,
   overallAttendance,
 } from "../data/demo-data";
+import { AttendanceRing } from "@/components/workspace-charts";
+import { StatusBadge } from "@/components/workspace-ui";
 import {
   AttendanceMeter,
   DemoNotice,
   PageHeading,
   Panel,
-  PrimaryLink,
 } from "./student-ui";
 
 function CourseCard({
@@ -30,32 +34,47 @@ function CourseCard({
 }) {
   const attendance = attendancePercentage(course);
   const onTrack = attendance >= course.minimum;
+
   return (
     <Link
-      className="group rounded-2xl border border-[#d9e5e9] bg-white p-4 transition hover:border-[#a7ccc7] hover:shadow-[0_8px_26px_rgba(24,68,70,0.07)] sm:p-5"
+      className="group flex flex-col rounded-xl border border-[#e4e8e7] bg-white p-4 shadow-[0_1px_2px_rgba(12,36,38,0.03)] transition hover:border-[#b9cec9] hover:shadow-[0_6px_18px_rgba(12,36,38,0.06)]"
       href={`/student/courses/${course.slug}`}
     >
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <span className="inline-flex min-w-[82px] items-center justify-center rounded-lg bg-[#e2f3ee] px-3 py-2 text-[10px] font-bold text-[#008577]">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <span className="inline-flex items-center rounded-md border border-[#e4e8e7] bg-[#f8faf9] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#0f2426]">
           {course.code}
         </span>
-        <span className="text-2xl font-bold leading-none tracking-tight text-[#173b3d]">
-          {attendance}%
-        </span>
+        <StatusBadge dot tone={onTrack ? "success" : "warning"}>
+          {onTrack ? "On track" : "At risk"}
+        </StatusBadge>
       </div>
-      <h3 className="mb-3 mt-0 text-sm font-semibold text-[#173b3d] sm:text-base">
+
+      <h3 className="m-0 text-[14px] font-semibold leading-snug text-[#0f2426] group-hover:text-[#0d7c6e]">
         {course.title}
       </h3>
-      <AttendanceMeter value={attendance} minimum={course.minimum} />
-      <p
-        className={`mb-0 mt-2 text-[11px] ${
-          onTrack ? "text-[#567176]" : "font-medium text-[#895b1e]"
-        }`}
-      >
-        {course.sessionsAttended} of {course.sessionsTotal} sessions
-        <span className="px-1.5">·</span>
-        {onTrack ? "On track" : `Below ${course.minimum}% minimum`}
+      <p className="mb-4 mt-0.5 truncate text-[12px] text-[#5a6d70]">
+        {course.lecturer}
       </p>
+
+      <div className="mt-auto">
+        <div className="mb-1.5 flex items-baseline justify-between gap-2">
+          <span className="text-[22px] font-semibold leading-none tracking-[-0.03em] text-[#0f2426] tabular-nums">
+            {attendance}%
+          </span>
+          <span className="text-[11px] text-[#5a6d70] tabular-nums">
+            {course.sessionsAttended}/{course.sessionsTotal} sessions
+          </span>
+        </div>
+        <AttendanceMeter minimum={course.minimum} value={attendance} />
+        <p className="mb-0 mt-2.5 flex items-center justify-between text-[11px] text-[#5a6d70]">
+          <span className="truncate">{course.nextClass}</span>
+          <ArrowUpRight
+            aria-hidden="true"
+            className="shrink-0 text-[#9aa8aa] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0d7c6e]"
+            size={14}
+          />
+        </p>
+      </div>
     </Link>
   );
 }
@@ -67,69 +86,113 @@ export function StudentDashboard() {
   return (
     <>
       <PageHeading
-        eyebrow="Monday, 7 December / Demo"
-        title={`Good morning, ${firstName}.`}
-        description="Here’s what’s happening with your classes today."
-      />
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(280px,0.85fr)]">
-        <section className="relative isolate min-h-[250px] overflow-hidden rounded-[24px] bg-[linear-gradient(115deg,#103538,#135e58)] p-5 text-white sm:min-h-[270px] sm:p-7">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 -z-10 size-[330px] rounded-full border border-white/10 after:absolute after:inset-8 after:rounded-full after:border after:border-white/10 before:absolute before:inset-16 before:rounded-full before:border before:border-white/10" />
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#266b61] px-4 py-2 text-[10px] font-bold uppercase tracking-wide text-[#c7f7e6]">
-            <span className="size-2 rounded-full bg-[#a8f3d8]" />
-            Live check-in
-          </span>
-          <h2 className="mb-1 mt-4 max-w-2xl text-2xl font-bold tracking-tight sm:text-[30px]">
-            {demoLiveClass.courseTitle}
-          </h2>
-          <p className="mb-0 text-sm text-[#d4e8e6]">
-            {demoLiveClass.courseCode}
-            <span className="px-2">/</span>
-            {demoLiveClass.lecture}
-          </p>
-          <p className="mb-4 mt-3 flex items-center gap-2 text-sm font-semibold text-[#aaf0d8]">
-            <Clock3 aria-hidden="true" size={16} />
-            Closes in {demoLiveClass.closesIn}
-          </p>
-          <PrimaryLink
-            className="relative max-w-[360px] bg-[#acf1d7] text-[#143d3e] hover:bg-[#c1f7e3]"
-            href={`/student/attendance?course=${demoLiveClass.courseSlug}`}
-            icon={ArrowRight}
+        action={
+          <Link
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#d6dedd] bg-white px-3.5 text-[12px] font-medium text-[#0f2426] transition hover:bg-[#f2f5f4]"
+            href="/student/progress"
           >
-            Mark attendance
-          </PrimaryLink>
-          <p className="mb-0 mt-3 text-[11px] text-[#c3dcda]">
-            Sample class for the dashboard preview
-          </p>
+            <TrendingUp aria-hidden="true" size={14} />
+            View progress
+          </Link>
+        }
+        description="Here’s your live check-in window and semester standing."
+        eyebrow="Monday, 7 December 2026"
+        title={`Good morning, ${firstName}`}
+      />
+
+      {/* Top row: Live session hero + Semester Pulse ring */}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(300px,0.9fr)]">
+        <section className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-[#193b3c] bg-[#0c2426] p-5 text-white shadow-[0_4px_20px_rgba(12,36,38,0.12)] sm:p-6">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-24 -top-24 size-72 rounded-full bg-[radial-gradient(circle,rgba(52,198,165,0.22),transparent_68%)]"
+          />
+          <div className="relative">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#34c6a5]/30 bg-[#34c6a5]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#8ef0d6]">
+                <span className="relative flex size-1.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5cd6b8] opacity-75" />
+                  <span className="relative inline-flex size-1.5 rounded-full bg-[#5cd6b8]" />
+                </span>
+                Live check-in open
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-white/[0.08] px-2.5 py-1 font-mono text-[12px] font-medium text-[#d7ece8] tabular-nums">
+                <Clock3 aria-hidden="true" size={13} />
+                {demoLiveClass.closesIn} left
+              </span>
+            </div>
+
+            <div className="mt-5">
+              <p className="m-0 font-mono text-[12px] font-medium text-[#8cbab4]">
+                {demoLiveClass.courseCode} · {demoLiveClass.lecture}
+              </p>
+              <h2 className="mb-0 mt-1 text-[22px] font-semibold leading-tight tracking-[-0.02em] text-white sm:text-[26px]">
+                {demoLiveClass.courseTitle}
+              </h2>
+              <p className="mb-0 mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#a9c7c4]">
+                <span>{demoLiveClass.lecturer}</span>
+                <span className="inline-flex items-center gap-1">
+                  <MapPin aria-hidden="true" size={12} />
+                  {demoLiveClass.room}
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <div className="relative mt-6 flex flex-wrap items-center gap-3">
+            <Link
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#5cd6b8] px-4 text-[13px] font-semibold text-[#0b2324] transition hover:bg-[#7ce2c9]"
+              href={`/student/attendance?course=${demoLiveClass.courseSlug}`}
+            >
+              Mark attendance
+              <ArrowRight aria-hidden="true" size={15} />
+            </Link>
+            <Link
+              className="inline-flex h-10 items-center justify-center rounded-lg border border-white/15 bg-white/[0.06] px-4 text-[13px] font-medium text-white transition hover:bg-white/[0.12]"
+              href={`/student/courses/${demoLiveClass.courseSlug}`}
+            >
+              Course details
+            </Link>
+            <span className="ml-auto hidden text-[11px] text-[#8cbab4] sm:inline">
+              Sample preview session
+            </span>
+          </div>
         </section>
 
-        <Panel className="flex flex-col justify-center">
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[#008577]">
-            Semester pulse
-          </p>
-          <p className="m-0 text-[27px] font-bold tracking-tight text-[#173b3d] sm:text-3xl">
-            {overallAttendance.percentage}% overall
-          </p>
-          <div className="mt-3">
-            <AttendanceMeter value={overallAttendance.percentage} />
+        <Panel className="flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <p className="m-0 text-[12px] font-medium text-[#5a6d70]">Semester pulse</p>
+              <StatusBadge tone="success">Above 75%</StatusBadge>
+            </div>
+            <div className="mt-4 flex items-center gap-4">
+              <AttendanceRing percentage={overallAttendance.percentage} size={92} strokeWidth={8} />
+              <div className="min-w-0 flex-1">
+                <p className="m-0 text-[20px] font-semibold leading-tight tracking-[-0.025em] text-[#0f2426] tabular-nums">
+                  {overallAttendance.attended}
+                  <span className="text-[14px] font-normal text-[#78898c]">
+                    {" "}
+                    / {overallAttendance.total}
+                  </span>
+                </p>
+                <p className="mb-0 mt-0.5 text-[12px] text-[#5a6d70]">
+                  sessions attended across {demoCourses.length} courses
+                </p>
+              </div>
+            </div>
           </div>
-          <p className="mb-0 mt-2 text-xs text-[#59747a]">
-            {overallAttendance.attended} of {overallAttendance.total} sessions attended
-            <span className="px-1">·</span>
-            {demoCourses.length} courses
-          </p>
-          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[#e8eff0] pt-4">
+
+          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[#edf1f0] pt-4">
             <div>
-              <p className="mb-1 text-[10px] uppercase tracking-wide text-[#69848a]">
-                Next class
+              <p className="m-0 text-[11px] text-[#78898c]">Next class</p>
+              <p className="mb-0 mt-0.5 text-[13px] font-semibold text-[#0f2426] tabular-nums">
+                Today, 10:00
               </p>
-              <p className="m-0 text-xs font-semibold">Today, 10:00</p>
             </div>
             <div>
-              <p className="mb-1 text-[10px] uppercase tracking-wide text-[#69848a]">
-                Location
-              </p>
-              <p className="m-0 flex items-center gap-1 text-xs font-semibold">
-                <MapPin aria-hidden="true" size={13} />
+              <p className="m-0 text-[11px] text-[#78898c]">Venue</p>
+              <p className="mb-0 mt-0.5 flex items-center gap-1 text-[13px] font-semibold text-[#0f2426]">
+                <MapPin aria-hidden="true" className="text-[#0d7c6e]" size={13} />
                 LT 2
               </p>
             </div>
@@ -137,50 +200,117 @@ export function StudentDashboard() {
         </Panel>
       </div>
 
-      <section className="mt-7 sm:mt-9">
-        <div className="mb-4 flex items-center justify-between gap-4">
+      {/* Courses grid */}
+      <section className="mt-7">
+        <div className="mb-3.5 flex items-center justify-between gap-4">
           <div>
-            <p className="mb-1 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wide text-[#008577]">
-              <BookOpen aria-hidden="true" size={14} />
-              Your semester
-            </p>
-            <h2 className="m-0 text-xl font-bold tracking-tight sm:text-2xl">
+            <h2 className="m-0 text-[15px] font-semibold tracking-[-0.015em] text-[#0f2426]">
               My courses
             </h2>
+            <p className="mb-0 mt-0.5 text-[12px] text-[#5a6d70]">
+              Semester 1 attendance compared to the 75% minimum
+            </p>
           </div>
           <Link
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[#007f73] hover:underline sm:text-sm"
+            className="inline-flex items-center gap-1 text-[12px] font-medium text-[#0d7c6e] hover:underline"
             href="/student/courses"
           >
-            View all <ArrowRight aria-hidden="true" size={15} />
+            View all
+            <ArrowRight aria-hidden="true" size={14} />
           </Link>
         </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
           {demoCourses.map((course) => (
             <CourseCard course={course} key={course.slug} />
           ))}
         </div>
       </section>
 
-      <Panel className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#eef6f5] text-[#008577]">
-            <CalendarDays aria-hidden="true" size={19} />
-          </span>
+      {/* Bottom split: Recent check-ins + Support callout */}
+      <div className="mt-5 grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(280px,0.9fr)]">
+        <Panel>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="m-0 text-[14px] font-semibold text-[#0f2426]">
+                Recent attendance
+              </h2>
+              <p className="mb-0 mt-0.5 text-[12px] text-[#5a6d70]">
+                Latest recorded sessions
+              </p>
+            </div>
+            <Link
+              className="text-[12px] font-medium text-[#0d7c6e] hover:underline"
+              href="/student/history"
+            >
+              Full history →
+            </Link>
+          </div>
+          <ul className="m-0 divide-y divide-[#edf1f0] list-none p-0">
+            {demoAttendance.map((record) => (
+              <li
+                className="flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-0"
+                key={`${record.courseCode}-${record.date}-${record.session}`}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className={`grid size-8 shrink-0 place-items-center rounded-lg border ${
+                      record.status === "Present"
+                        ? "border-[#cde8df] bg-[#ecf8f3] text-[#0e6f56]"
+                        : "border-[#f0dfb9] bg-[#fef6e6] text-[#905c0f]"
+                    }`}
+                  >
+                    <CheckCircle2 aria-hidden="true" size={14} />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="m-0 truncate text-[13px] font-medium text-[#0f2426]">
+                      <span className="font-mono text-[11px] font-semibold text-[#5a6d70]">
+                        {record.courseCode}
+                      </span>{" "}
+                      · {record.session}
+                    </p>
+                    <p className="m-0 text-[11px] text-[#78898c] tabular-nums">
+                      {record.date}, {record.time} · {record.assurance}
+                    </p>
+                  </div>
+                </div>
+                <StatusBadge
+                  tone={
+                    record.status === "Present"
+                      ? "success"
+                      : record.status === "Absent"
+                        ? "warning"
+                        : "neutral"
+                  }
+                >
+                  {record.status}
+                </StatusBadge>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+
+        <Panel className="flex flex-col justify-between bg-[#f8faf9]">
           <div>
-            <h2 className="m-0 text-sm font-semibold">Stay on top of attendance</h2>
-            <p className="mb-0 mt-1 text-xs leading-relaxed text-[#59747a]">
-              Review each class and see where you stand against the course minimum.
+            <span className="grid size-9 place-items-center rounded-lg border border-[#d4e9e3] bg-[#ebf6f3] text-[#0d7c6e]">
+              <CalendarDays aria-hidden="true" size={17} />
+            </span>
+            <h2 className="mb-0 mt-3 text-[14px] font-semibold text-[#0f2426]">
+              Stay ahead of the minimum
+            </h2>
+            <p className="mb-0 mt-1 text-[12px] leading-relaxed text-[#5a6d70]">
+              CSC 403 is currently at 70%. Opt in to weekly attendance projections to see what it takes to finish above 75%.
             </p>
           </div>
-        </div>
-        <Link
-          className="shrink-0 text-sm font-semibold text-[#007f73] hover:underline"
-          href="/student/progress"
-        >
-          View my progress <ArrowRight aria-hidden="true" className="inline" size={15} />
-        </Link>
-      </Panel>
+          <Link
+            className="mt-4 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#0d7c6e] px-3.5 text-[12px] font-medium text-white transition hover:bg-[#096559]"
+            href="/student/progress"
+          >
+            Open progress &amp; projections
+            <ArrowRight aria-hidden="true" size={14} />
+          </Link>
+        </Panel>
+      </div>
+
       <div className="mt-5">
         <DemoNotice />
       </div>

@@ -17,7 +17,7 @@ export default function LoginPage() {
           size={18}
         />
         <div>
-          <strong className="mb-1 block text-sm font-bold text-[#173e3b]">
+          <strong className="mb-1 block text-[13px] font-bold text-[#173e3b] sm:text-sm">
             Access is assigned by your school
           </strong>
           <p className="m-0 text-xs leading-relaxed">

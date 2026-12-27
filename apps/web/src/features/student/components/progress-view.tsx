@@ -5,13 +5,9 @@ import { ArrowRight, TrendingUp } from "lucide-react";
 import { useGetSessionQuery } from "@/features/auth/api/auth-api";
 import { attendancePercentage, demoCourses } from "../data/demo-data";
 import { useProjectionPreference } from "../hooks/use-projection-preference";
-import {
-  AttendanceMeter,
-  DemoNotice,
-  PageHeading,
-  Panel,
-  PrimaryLink,
-} from "./student-ui";
+import { StatusBadge } from "@/components/workspace-ui";
+import { AttendanceRing } from "@/components/workspace-charts";
+import { AttendanceMeter, DemoNotice, PageHeading, Panel } from "./student-ui";
 
 export function ProgressView() {
   const { data: user } = useGetSessionQuery();
@@ -23,85 +19,124 @@ export function ProgressView() {
   return (
     <>
       <PageHeading
-        eyebrow="My progress"
-        title="Make every class count"
-        description="Semester 1 · 2026/27"
+        description="Track each course against the required minimum and opt in to support projections."
+        eyebrow="Semester 1 · 2026/27"
+        title="My progress"
       />
-      <DemoNotice />
-      <div className="mt-5 grid gap-4 md:grid-cols-2">
+      <div className="mb-5">
+        <DemoNotice />
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
         {demoCourses.map((course) => {
           const percentage = attendancePercentage(course);
           const onTrack = percentage >= course.minimum;
           return (
             <Panel key={course.slug}>
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="m-0 text-base font-semibold">{course.code}</h2>
-                <span className={`text-lg font-bold ${onTrack ? "text-[#173b3d]" : "text-[#9a651c]"}`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md border border-[#e4e8e7] bg-[#f8faf9] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#0f2426]">
+                      {course.code}
+                    </span>
+                    <StatusBadge tone={onTrack ? "success" : "warning"}>
+                      {onTrack ? "On track" : "Below min"}
+                    </StatusBadge>
+                  </div>
+                  <h2 className="mb-0 mt-2 text-[14px] font-semibold text-[#0f2426]">
+                    {course.title}
+                  </h2>
+                </div>
+                <span
+                  className={`text-[24px] font-semibold leading-none tracking-[-0.03em] tabular-nums ${
+                    onTrack ? "text-[#0f2426]" : "text-[#905c0f]"
+                  }`}
+                >
                   {percentage}%
                 </span>
               </div>
-              <p className="mb-3 mt-1 text-sm text-[#59747a]">{course.title}</p>
-              <AttendanceMeter value={percentage} minimum={course.minimum} />
-              <p className="mb-0 mt-2 text-xs text-[#59747a]">
-                {course.sessionsAttended} / {course.sessionsTotal} sessions
-                <span className="px-1.5">·</span>
-                Minimum {course.minimum}%
-              </p>
+              <div className="mt-4">
+                <AttendanceMeter minimum={course.minimum} value={percentage} />
+              </div>
+              <div className="mt-2 flex items-center justify-between text-[12px] text-[#5a6d70] tabular-nums">
+                <span>
+                  {course.sessionsAttended} / {course.sessionsTotal} sessions · Min {course.minimum}%
+                </span>
+                <Link
+                  className="font-medium text-[#0d7c6e] hover:underline"
+                  href={`/student/courses/${course.slug}`}
+                >
+                  Course →
+                </Link>
+              </div>
             </Panel>
           );
         })}
       </div>
 
-      <Panel className="mt-4">
-        <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#e2f3ee] text-[#008577]">
-            <TrendingUp aria-hidden="true" size={20} />
-          </span>
-          <div className="flex-1">
-            <h2 className="m-0 text-base font-semibold">See your attendance projection</h2>
-            <p className="mb-4 mt-2 text-sm leading-relaxed text-[#59747a]">
-              Get a weekly estimate of whether you might finish below the course
-              minimum. It’s for support—not grading.
-            </p>
-            {projectionEnabled ? (
-              <PrimaryLink href="/student/progress/projection" icon={ArrowRight}>
-                View my projection
-              </PrimaryLink>
-            ) : (
-              <button
-                className="min-h-12 w-full rounded-xl bg-[#008577] px-5 text-sm font-semibold text-white hover:bg-[#006f65] sm:w-auto sm:min-w-60"
-                onClick={() => setProjectionEnabled(true)}
-                type="button"
-              >
-                Opt in to my projections
-              </button>
-            )}
-            <p className="mb-0 mt-2 text-[11px] text-[#59747a]">
-              Off by default · Turn off at any time
-            </p>
+      <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(280px,1fr)]">
+        <Panel>
+          <div className="flex items-start gap-3.5">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-[#d4e9e3] bg-[#ebf6f3] text-[#0d7c6e]">
+              <TrendingUp aria-hidden="true" size={18} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="m-0 text-[15px] font-semibold text-[#0f2426]">
+                  Weekly attendance projection
+                </h2>
+                <StatusBadge dot={false} tone={projectionEnabled ? "success" : "neutral"}>
+                  {projectionEnabled ? "Opted in" : "Off by default"}
+                </StatusBadge>
+              </div>
+              <p className="mb-4 mt-1.5 text-[13px] leading-relaxed text-[#5a6d70]">
+                Get a private weekly estimate of whether you might finish below a course minimum. Strictly for support—never for grading.
+              </p>
+              {projectionEnabled ? (
+                <Link
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0d7c6e] px-4 text-[13px] font-medium text-white transition hover:bg-[#096559]"
+                  href="/student/progress/projection"
+                >
+                  View my projection
+                  <ArrowRight aria-hidden="true" size={14} />
+                </Link>
+              ) : (
+                <button
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0d7c6e] px-4 text-[13px] font-medium text-white transition hover:bg-[#096559]"
+                  onClick={() => setProjectionEnabled(true)}
+                  type="button"
+                >
+                  Opt in to my projections
+                </button>
+              )}
+              <p className="mb-0 mt-2 text-[11px] text-[#78898c]">
+                You can turn projections off at any time.
+              </p>
+            </div>
           </div>
-        </div>
-      </Panel>
-
-      {belowMinimum ? (
-        <Panel className="mt-4 border-[#d0e9e3] bg-[#e5f5f0]">
-          <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-[#008577]">
-            A practical next step
-          </p>
-          <h2 className="m-0 text-base font-semibold">
-            {belowMinimum.code} is below {belowMinimum.minimum}%
-          </h2>
-          <p className="mb-0 mt-2 text-sm leading-relaxed text-[#36565b]">
-            Attend the next four sessions to work toward the course minimum.
-          </p>
-          <Link
-            className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#007f73]"
-            href={`/student/courses/${belowMinimum.slug}`}
-          >
-            View course <ArrowRight aria-hidden="true" size={15} />
-          </Link>
         </Panel>
-      ) : null}
+
+        {belowMinimum ? (
+          <section className="flex flex-col justify-between rounded-xl border border-[#f0dfb9] bg-[#fef9ec] p-5">
+            <div>
+              <p className="m-0 text-[11px] font-semibold text-[#8c590c]">Suggested next step</p>
+              <h2 className="mb-0 mt-1 text-[15px] font-semibold text-[#0f2426]">
+                {belowMinimum.code} is below {belowMinimum.minimum}%
+              </h2>
+              <p className="mb-0 mt-1.5 text-[13px] leading-relaxed text-[#4f4330]">
+                Attending the next four sessions keeps you moving back above the course minimum.
+              </p>
+            </div>
+            <Link
+              className="mt-4 inline-flex items-center gap-1 text-[13px] font-semibold text-[#8c590c] hover:underline"
+              href={`/student/courses/${belowMinimum.slug}`}
+            >
+              Open {belowMinimum.code}
+              <ArrowRight aria-hidden="true" size={14} />
+            </Link>
+          </section>
+        ) : null}
+      </div>
     </>
   );
 }
@@ -114,72 +149,86 @@ export function ProjectionView() {
   return (
     <>
       <PageHeading
+        description="CSC 403 · Weekly projection · Demo estimate"
         eyebrow="My progress / Opted in"
         title="Your next class matters"
-        description="CSC 403 · Weekly projection · Demo estimate"
       />
-      <DemoNotice>
-        Sample projection only. This estimate is not connected to course data and
-        must not be used for grading or disciplinary decisions.
-      </DemoNotice>
+      <div className="mb-5">
+        <DemoNotice>
+          Sample projection only. This estimate is not connected to course data and must not be used for grading or disciplinary decisions.
+        </DemoNotice>
+      </div>
+
       {enabled ? (
-        <>
-          <Panel className="mt-5">
-            <p className="m-0 text-5xl font-bold tracking-tight sm:text-6xl">76%</p>
-            <h2 className="mb-0 mt-4 text-base font-semibold">
-              Estimated chance of finishing below 75%
-            </h2>
-            <p className="mb-0 mt-3 text-xs leading-relaxed text-[#59747a]">
-              Updated 06 Dec · estimate v0.3
-              <br />
-              Simulated example, not a certainty
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <Panel className="flex items-center gap-5">
+            <AttendanceRing minimum={75} percentage={76} size={104} strokeWidth={10} />
+            <div>
+              <h2 className="m-0 text-[16px] font-semibold text-[#0f2426]">
+                76% chance below 75%
+              </h2>
+              <p className="mb-0 mt-1 text-[12px] leading-relaxed text-[#5a6d70]">
+                Updated 06 Dec · estimate v0.3. Simulated example, not a certainty.
+              </p>
+            </div>
+          </Panel>
+
+          <Panel>
+            <p className="m-0 text-[12px] font-medium text-[#5a6d70]">Recovery target</p>
+            <p className="mb-0 mt-1.5 text-[28px] font-semibold leading-none tracking-[-0.03em] text-[#0d7c6e] tabular-nums">
+              9 of next 10
+            </p>
+            <p className="mb-0 mt-2 text-[12px] leading-relaxed text-[#5a6d70]">
+              Attend nine remaining sessions to finish above the 75% minimum in this scenario.
             </p>
           </Panel>
-          <Panel className="mt-4 border-[#d0e9e3] bg-[#e5f5f0]">
-            <h2 className="m-0 text-sm font-semibold text-[#007f73]">
+
+          <Panel className="lg:col-span-2">
+            <h2 className="m-0 text-[14px] font-semibold text-[#0f2426]">
               What contributes to this estimate
             </h2>
-            <p className="mb-0 mt-2 text-sm leading-relaxed text-[#36565b]">
+            <p className="mb-0 mt-1.5 text-[13px] leading-relaxed text-[#5a6d70]">
               You missed the last 3 sessions. You currently have{" "}
-              {course?.sessionsAttended} of {course?.sessionsTotal} sessions (
-              {course ? attendancePercentage(course) : 0}%).
+              <strong className="font-semibold text-[#0f2426]">
+                {course?.sessionsAttended} of {course?.sessionsTotal}
+              </strong>{" "}
+              sessions ({course ? attendancePercentage(course) : 0}%).
             </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0d7c6e] px-4 text-[12px] font-medium text-white hover:bg-[#096559]"
+                href="/student/courses/csc-403"
+              >
+                View CSC 403 details
+              </Link>
+              <button
+                className="inline-flex h-9 items-center justify-center rounded-lg border border-[#d6dedd] bg-white px-4 text-[12px] font-medium text-[#0f2426] hover:bg-[#f2f5f4]"
+                onClick={() => setEnabled(false)}
+                type="button"
+              >
+                Turn off my projections
+              </button>
+            </div>
           </Panel>
-          <Panel className="mt-4">
-            <p className="m-0 text-2xl font-bold text-[#008577]">9 of the next 10</p>
-            <p className="mb-0 mt-2 text-sm leading-relaxed text-[#59747a]">
-              Attend at least nine remaining sessions to finish above the course
-              minimum in this illustrative scenario.
-            </p>
-            <Link
-              className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-[#d9e5e9] font-semibold text-[#173b3d]"
-              href="/student/courses/csc-403"
-            >
-              View course details
-            </Link>
-          </Panel>
-        </>
+        </div>
       ) : (
-        <Panel className="mt-5">
-          <h2 className="m-0 text-base font-semibold">Projections are off</h2>
-          <p className="mb-0 mt-2 text-sm text-[#59747a]">
-            You can opt in again from My progress.
+        <Panel>
+          <h2 className="m-0 text-[15px] font-semibold text-[#0f2426]">Projections are off</h2>
+          <p className="mb-3 mt-1 text-[13px] text-[#5a6d70]">
+            You can opt in again from My progress at any time.
           </p>
+          <Link
+            className="inline-flex h-9 items-center rounded-lg bg-[#0d7c6e] px-4 text-[12px] font-medium text-white hover:bg-[#096559]"
+            href="/student/progress"
+          >
+            Back to progress
+          </Link>
         </Panel>
       )}
-      <p className="mb-4 mt-5 text-xs leading-relaxed text-[#59747a]">
-        Projections are for support, never for grades or penalties. They cannot
-        explain your personal circumstances.
+
+      <p className="mb-0 mt-5 text-[12px] leading-relaxed text-[#5a6d70]">
+        Projections are for support, never for grades or penalties. They cannot explain your personal circumstances.
       </p>
-      {enabled ? (
-        <button
-          className="min-h-11 w-full rounded-xl border border-[#d9e5e9] bg-white text-sm font-semibold text-[#173b3d]"
-          onClick={() => setEnabled(false)}
-          type="button"
-        >
-          Turn off my projections
-        </button>
-      ) : null}
     </>
   );
 }

@@ -15,6 +15,7 @@ import {
   ImportProgress,
 } from "./admin-ui";
 import type { ImportStatusState } from "./admin-import-routes";
+import { Select } from "@/components/ui/select";
 
 export function ImportStatusView({ state }: { state: ImportStatusState }) {
   switch (state) {
@@ -492,17 +493,22 @@ function InfoCard({ title, children }: { title: string; children: React.ReactNod
 }
 
 function Field({ label, value }: { label: string; value: string }) {
-  return <label className="grid gap-1.5 text-[11px] font-semibold text-[#31565b]">{label}<input className="min-h-[40px] w-full rounded-lg border border-[#d4e2e3] bg-white px-3 text-xs text-[#284a50] outline-none focus:border-[#008577] focus:ring-2 focus:ring-[#008577]/10" defaultValue={value} /></label>;
+  return <label className="grid gap-1.5 text-[12px] font-medium text-[#0f2426]">{label}<input className="h-10 w-full rounded-lg border border-[#d6dedd] bg-white px-3 text-[13px] text-[#0f2426] outline-none transition focus:border-[#0d7c6e] focus:ring-2 focus:ring-[#0d7c6e]/10" defaultValue={value} /></label>;
 }
 
 function SelectField({ label, value, options }: { label: string; value: string; options: string[] }) {
-  return <label className="grid gap-1.5 text-[11px] font-semibold text-[#31565b]">{label}<select className="min-h-[40px] w-full rounded-lg border border-[#d4e2e3] bg-white px-3 text-xs text-[#284a50] outline-none focus:border-[#008577]" defaultValue={value}>{options.map((option) => <option key={option}>{option}</option>)}</select></label>;
+  return (
+    <div className="grid gap-1.5 text-[12px] font-medium text-[#0f2426]">
+      <span>{label}</span>
+      <Select ariaLabel={label} defaultValue={value} options={options} />
+    </div>
+  );
 }
 
 function ProgressBar({ value, className = "" }: { value: number; className?: string }) {
-  return <div aria-label={`${value}% complete`} className={`h-[9px] overflow-hidden rounded-full bg-[#dce9e7] ${className}`} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}><span className="block h-full rounded-full bg-[#008577]" style={{ width: `${value}%` }} /></div>;
+  return <div aria-label={`${value}% complete`} className={`h-2 overflow-hidden rounded-full bg-[#e9efee] ${className}`} role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={100}><span className="block h-full rounded-full bg-[#0d7c6e] transition-all" style={{ width: `${value}%` }} /></div>;
 }
 
 function ImportStat({ label, value, note }: { label: string; value: string; note: string }) {
-  return <div className="min-h-[106px] rounded-2xl border border-[#d9e5e5] bg-white px-4 py-3.5"><p className="m-0 text-[10px] font-medium text-[#607b80]">{label}</p><p className="mb-0 mt-1 text-[28px] font-semibold leading-none tracking-tight text-[#153b3f]">{value}</p><p className="mb-0 mt-1.5 text-[10px] leading-tight text-[#688187]">{note}</p></div>;
+  return <div className="min-w-0 rounded-xl border border-[#e4e8e7] bg-white p-4 shadow-[0_1px_2px_rgba(12,36,38,0.03)]"><p className="m-0 text-[12px] font-medium text-[#5a6d70]">{label}</p><p className="mb-0 mt-2 text-[26px] font-semibold leading-none tracking-[-0.035em] text-[#0f2426] tabular-nums">{value}</p><p className="mb-0 mt-2 text-[11px] leading-tight text-[#0d7c6e]">{note}</p></div>;
 }

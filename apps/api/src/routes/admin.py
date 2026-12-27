@@ -14,12 +14,16 @@ from models.auth import (
     WebAuthnChallenge,
     WebAuthnCredential,
 )
+from models.profiles import StudentProfile
 from models.user import User
 from schemas.user import (
+    ADMIN_ROLES,
+    AdminRole,
     AdminUserCreate,
     DeviceRecoveryRequestResponse,
     UpdateUserRolesRequest,
     UserResponse,
+    has_admin_role,
 )
 from services.auth import user_response
 from services.profiles import sync_role_profiles
@@ -27,11 +31,45 @@ from services.profiles import sync_role_profiles
 router = APIRouter(prefix="/api/admin", tags=["Administration"])
 
 
-def _require_admin(request: Request, user: User) -> None:
-    if "admin" not in user.roles or getattr(request.state, "active_role", None) != "admin":
+def _require_admin(
+    request: Request,
+    user: User,
+    allowed_roles: tuple[AdminRole, ...] = ADMIN_ROLES,
+) -> AdminRole:
+    active_role = getattr(request.state, "active_role", None)
+    if (
+        active_role not in allowed_roles
+        or active_role not in user.roles
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Select an administrator workspace to continue.",
+            detail="You do not have permission for this administrator action.",
+        )
+    return active_role
+
+
+def _enforce_department_scope(
+    active_role: AdminRole,
+    current_user: User,
+    target_department: str | None,
+) -> None:
+    if active_role != "department_admin":
+        return
+    admin_department = (
+        current_user.admin_profile.department.strip().lower()
+        if current_user.admin_profile and current_user.admin_profile.department
+        else None
+    )
+    if not admin_department:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your department administrator account has no assigned department.",
+        )
+    normalized_target = target_department.strip().lower() if target_department else None
+    if normalized_target != admin_department:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Department administrators can only manage records in their own department.",
         )
 
 
@@ -42,7 +80,7 @@ async def create_school_user(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_async_db),
 ):
-    _require_admin(request, current_user)
+    _require_admin(request, current_user, ("school_admin",))
     existing = await db.scalar(
         select(User.id).where(User.email == payload.email.lower())
     )
@@ -90,13 +128,24 @@ async def list_device_recovery_requests(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_async_db),
 ):
-    _require_admin(request, current_user)
-    rows = await db.execute(
+    active_role = _require_admin(request, current_user)
+    query = (
         select(DeviceRecoveryRequest, User.email)
         .join(User, User.id == DeviceRecoveryRequest.user_id)
         .where(DeviceRecoveryRequest.status == "pending")
-        .order_by(DeviceRecoveryRequest.created_at)
     )
+    if active_role == "department_admin":
+        admin_department = (
+            current_user.admin_profile.department.strip()
+            if current_user.admin_profile and current_user.admin_profile.department
+            else None
+        )
+        if not admin_department:
+            return []
+        query = query.join(StudentProfile, StudentProfile.user_id == User.id).where(
+            StudentProfile.department == admin_department
+        )
+    rows = await db.execute(query.order_by(DeviceRecoveryRequest.created_at))
     return [
         {
             "id": recovery.id,
@@ -116,7 +165,7 @@ async def approve_device_recovery_request(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_async_db),
 ):
-    _require_admin(request, current_user)
+    active_role = _require_admin(request, current_user)
     recovery = await db.scalar(
         select(DeviceRecoveryRequest).where(
             DeviceRecoveryRequest.id == request_id,
@@ -134,6 +183,14 @@ async def approve_device_recovery_request(
             detail="You cannot approve your own phone replacement request.",
         )
 
+    student = await db.get(User, recovery.user_id)
+    target_department = (
+        student.student_profile.department
+        if student is not None and student.student_profile is not None
+        else None
+    )
+    _enforce_department_scope(active_role, current_user, target_department)
+
     await db.execute(
         delete(WebAuthnCredential).where(
             WebAuthnCredential.user_id == recovery.user_id
@@ -142,7 +199,6 @@ async def approve_device_recovery_request(
     await db.execute(
         delete(WebAuthnChallenge).where(WebAuthnChallenge.user_id == recovery.user_id)
     )
-    student = await db.get(User, recovery.user_id)
     if student is not None:
         student.token_version += 1
     recovery.status = "approved"
@@ -161,7 +217,7 @@ async def reject_device_recovery_request(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_async_db),
 ):
-    _require_admin(request, current_user)
+    active_role = _require_admin(request, current_user)
     recovery = await db.scalar(
         select(DeviceRecoveryRequest).where(
             DeviceRecoveryRequest.id == request_id,
@@ -173,6 +229,15 @@ async def reject_device_recovery_request(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Pending device recovery request not found.",
         )
+
+    student = await db.get(User, recovery.user_id)
+    target_department = (
+        student.student_profile.department
+        if student is not None and student.student_profile is not None
+        else None
+    )
+    _enforce_department_scope(active_role, current_user, target_department)
+
     recovery.status = "rejected"
     recovery.resolved_by = current_user.id
     recovery.resolved_at = datetime.now(UTC)
@@ -188,17 +253,22 @@ async def update_user_roles(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_async_db),
 ):
-    _require_admin(request, current_user)
+    _require_admin(request, current_user, ("school_admin",))
     target = await db.get(User, user_id)
     if target is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found.",
         )
-    if target.id == current_user.id and "admin" not in payload.roles:
+    if target.id == current_user.id and not has_admin_role(payload.roles):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="You cannot remove your own administrator role.",
+        )
+    if target.id == current_user.id and "school_admin" not in payload.roles:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot remove your own school administrator role.",
         )
 
     target.roles = list(dict.fromkeys(payload.roles))

@@ -12,10 +12,10 @@ export function AuthHeader({ description, title }: AuthHeaderProps) {
         <GraduationCap aria-hidden="true" size={15} />
         School account
       </div>
-      <h1 className="m-0 text-3xl font-bold tracking-tight text-[#173e3b] sm:text-4xl">
+      <h1 className="m-0 text-[26px] font-bold tracking-tight text-[#173e3b] sm:text-4xl">
         {title}
       </h1>
-      <p className="mb-0 mt-3 max-w-[530px] text-sm leading-relaxed text-[#607875] sm:text-base">
+      <p className="mb-0 mt-3 max-w-[530px] text-[13px] leading-relaxed text-[#607875] sm:text-base">
         {description}
       </p>
     </header>

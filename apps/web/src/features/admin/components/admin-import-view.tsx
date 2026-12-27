@@ -18,9 +18,10 @@ import {
 } from "./admin-ui";
 import { ImportStatusView } from "./admin-import-status-views";
 import { isImportStatusState } from "./admin-import-routes";
+import { Select } from "@/components/ui/select";
 
-const field = "min-h-[40px] w-full rounded-lg border border-[#d4e2e3] bg-white px-3 text-xs text-[#284a50] outline-none focus:border-[#008577] focus:ring-2 focus:ring-[#008577]/10";
-const label = "grid gap-1.5 text-[11px] font-semibold text-[#31565b]";
+const field = "h-10 w-full rounded-lg border border-[#d6dedd] bg-white px-3 text-[13px] text-[#0f2426] outline-none transition focus:border-[#0d7c6e] focus:ring-2 focus:ring-[#0d7c6e]/10";
+const label = "grid gap-1.5 text-[12px] font-medium text-[#0f2426]";
 
 export function AdminImportView({ state = "" }: { state?: string }) {
   if (state === "" || state === "file-rejected") return <UploadView rejected={state === "file-rejected"} />;
@@ -55,12 +56,26 @@ function UploadView({ rejected = false }: { rejected?: boolean }) {
       <div className="mt-4 grid items-start gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(300px,0.85fr)]">
         <div className="grid gap-4">
           <AdminCard title={rejected ? "Replace the rejected file" : "Start with your registration file"}>
-            {!rejected ? <label className={`${label} mb-3`}>Department and teaching period<select className={field} defaultValue="Computer Science · 2026/27 · Semester 1"><option>Computer Science · 2026/27 · Semester 1</option><option>Mathematics · 2026/27 · Semester 1</option></select></label> : <p className="mb-3 text-xs text-[#607b80]">Your department and teaching period remain selected.</p>}
-            <label className="flex min-h-[196px] cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-[#87cbb8] bg-[#e3f4ef] px-4 text-center transition hover:bg-[#daf0e9]">
-              <Upload aria-hidden="true" className="text-[#008577]" size={24} />
-              <span className="mt-3 text-[18px] font-semibold text-[#173e43]">Drop a CSV or XLSX file here</span>
-              <span className="mt-2 text-xs text-[#607a80]">1 file at a time · Up to 10 MB · No macros or passwords</span>
-              <span className="mt-3 inline-flex min-h-10 min-w-[172px] items-center justify-center rounded-lg bg-[#008577] px-4 text-xs font-semibold text-white">Browse files</span>
+            {!rejected ? (
+              <div className={`${label} mb-3`}>
+                <span>Department and teaching period</span>
+                <Select
+                  ariaLabel="Department and teaching period"
+                  defaultValue="Computer Science · 2026/27 · Semester 1"
+                  options={[
+                    "Computer Science · 2026/27 · Semester 1",
+                    "Mathematics · 2026/27 · Semester 1",
+                  ]}
+                />
+              </div>
+            ) : <p className="mb-3 text-xs text-[#607b80]">Your department and teaching period remain selected.</p>}
+            <label className="flex min-h-[196px] cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#b6d4cc] bg-[#f4faf8] px-4 text-center transition hover:border-[#0d7c6e] hover:bg-[#ebf6f3]">
+              <span className="grid size-11 place-items-center rounded-full border border-[#cde8df] bg-white text-[#0d7c6e]">
+                <Upload aria-hidden="true" size={19} />
+              </span>
+              <span className="mt-3 text-[15px] font-semibold text-[#0f2426]">Drop a CSV or XLSX file here</span>
+              <span className="mt-1 text-[12px] text-[#5a6d70]">1 file at a time · Up to 10 MB · No macros or passwords</span>
+              <span className="mt-3.5 inline-flex h-9 items-center justify-center rounded-lg bg-[#0d7c6e] px-4 text-[12px] font-medium text-white shadow-[0_1px_2px_rgba(12,36,38,0.12)]">Browse files</span>
               <input accept=".csv,.xlsx" className="sr-only" onChange={(event) => setFileName(event.currentTarget.files?.[0]?.name ?? "")} type="file" />
             </label>
             {fileName ? <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#f0f6f5] px-3 py-2 text-xs text-[#36585e]"><span>{fileName} · local demo selection</span><AdminButton href="/admin/imports/spreadsheet-preview" variant="primary">Continue to file preview <ArrowRight aria-hidden="true" size={13} /></AdminButton></div> : null}
@@ -96,8 +111,22 @@ function SpreadsheetPreviewView() {
         <div className="grid gap-4">
           <AdminCard title="Workbook settings">
             <div className="grid gap-3">
-              <label className={label}>Sheet<select className={field} defaultValue="Registrations · 480 data rows"><option>Registrations · 480 data rows</option><option>Notes</option><option>Archive</option></select></label>
-              <label className={label}>Headers are on row<select className={field} defaultValue="2 · Row 1 contains a report title"><option>2 · Row 1 contains a report title</option><option>1</option></select></label>
+              <div className={label}>
+                <span>Sheet</span>
+                <Select
+                  ariaLabel="Sheet"
+                  defaultValue="Registrations · 480 data rows"
+                  options={["Registrations · 480 data rows", "Notes", "Archive"]}
+                />
+              </div>
+              <div className={label}>
+                <span>Headers are on row</span>
+                <Select
+                  ariaLabel="Headers are on row"
+                  defaultValue="2 · Row 1 contains a report title"
+                  options={["2 · Row 1 contains a report title", "1"]}
+                />
+              </div>
             </div>
           </AdminCard>
           <AdminCard title="Source preview" description="Read-only sample · Original workbook row numbers">
@@ -245,5 +274,13 @@ function CommitConfirmationView() {
 }
 
 function SelectInline({ value }: { value: string }) {
-  return <select aria-label={`Destination ${value}`} className="max-w-full border-0 bg-transparent p-0 text-xs font-medium text-[#1e454b] outline-none" defaultValue={value}><option>{value}</option><option>Ignore column</option></select>;
+  return (
+    <Select
+      ariaLabel={`Destination ${value}`}
+      className="max-w-[180px]"
+      defaultValue={value}
+      options={value === "Ignore column" ? ["Ignore column"] : [value, "Ignore column"]}
+      size="inline"
+    />
+  );
 }

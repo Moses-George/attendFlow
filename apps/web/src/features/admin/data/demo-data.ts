@@ -20,7 +20,8 @@ export const adminUsers = [
   { user: "Tolu Adeyemi", identifier: "CSC/2023/0142", role: "Student", scope: "Registered offerings" },
   { user: "Dr. Chidi Okafor", identifier: "chidi@university.edu.ng", role: "Lecturer", scope: "3 assigned offerings" },
   { user: "Ifeoma Eze", identifier: "ifeoma@university.edu.ng", role: "Department admin", scope: "Computer Science" },
-  { user: "Bola Adeola", identifier: "dpo@university.edu.ng", role: "IT / DPO", scope: "Privacy operations" },
+  { user: "Nora Ibrahim", identifier: "school-admin@university.edu.ng", role: "School admin", scope: "Entire institution" },
+  { user: "Bola Adeola", identifier: "it-admin@university.edu.ng", role: "IT admin", scope: "Privacy & system operations" },
 ];
 
 export const modelVersions = [
