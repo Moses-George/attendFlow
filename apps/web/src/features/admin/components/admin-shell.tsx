@@ -23,7 +23,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useGetSessionQuery, useSignOutMutation } from "@/features/auth/api/auth-api";
 import { getApiErrorMessage } from "@/features/auth/api/error-message";
 import { sessionCleared } from "@/features/auth/auth-slice";
-import { RoleSwitcher } from "@/features/auth/components/role-switcher";
+import { authApi } from "@/features/auth/api/base-api";
 import {
   getAdminRoleLabel,
   isAdminRole,
@@ -38,6 +38,8 @@ import {
   SidebarSectionLabel,
 } from "@/components/workspace-sidebar";
 import { DemoLabel } from "@/components/workspace-ui";
+import { RoleSwitcher } from "@/components/role-switcher";
+import { CurrentAcademicPeriodLabel } from "@/components/current-academic-period-label";
 
 type NavItem = { label: string; href: string; icon: LucideIcon };
 type NavGroup = {
@@ -144,6 +146,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       showError(getApiErrorMessage(error, "We couldn’t sign you out. Check your connection and try again."));
       return;
     }
+    dispatch(authApi.util.resetApiState());
     dispatch(sessionCleared());
     router.replace("/login");
   }
@@ -167,7 +170,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
         <div className="relative flex shrink-0 items-center gap-2.5 sm:gap-3">
           {!importWorkspace ? <DemoLabel className="hidden sm:inline-flex" /> : null}
-          <span className="hidden text-[12px] text-[#5a6d70] xl:inline">Sem 1 · 2026/27</span>
+          <span className="hidden text-[12px] text-[#5a6d70] xl:inline">
+            <CurrentAcademicPeriodLabel />
+          </span>
           <span aria-hidden="true" className="hidden h-4 w-px bg-[#e4e8e7] xl:inline" />
           <button
             aria-expanded={accountMenuOpen}
@@ -192,11 +197,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   </p>
                 ) : null}
               </div>
-              <RoleSwitcher
-                activeRole={user?.active_role ?? null}
-                onSwitched={() => setAccountMenuOpen(false)}
-                roles={user?.roles ?? []}
-              />
+              <RoleSwitcher onSelect={() => setAccountMenuOpen(false)} variant="menu" />
               <button
                 className="mt-1 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] text-[#b42334] transition hover:bg-[#fdf0f2] disabled:opacity-60"
                 disabled={isLoading}
@@ -291,6 +292,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               </div>
             </div>
           ) : null}
+          <RoleSwitcher collapsed={sidebarCollapsed} dark variant="sidebar" />
           <button
             aria-label={sidebarCollapsed ? "Sign out" : undefined}
             className={`flex h-10 items-center rounded-lg text-left text-[13px] text-[#b3c5c4] transition hover:bg-white/[0.06] hover:text-white disabled:cursor-wait disabled:opacity-60 ${

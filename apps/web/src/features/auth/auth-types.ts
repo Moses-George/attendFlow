@@ -38,22 +38,30 @@ export type ConsentType = "class_code_only" | "optional_face";
 
 export type StudentProfile = {
   matric_number: string | null;
+  faculty: string | null;
   department: string | null;
+  faculty_id: string | null;
+  department_id: string | null;
   programme: string | null;
-  study_level: string | null;
   admission_year: number | null;
 };
 
 export type LecturerProfile = {
   staff_number: string | null;
+  faculty: string | null;
   department: string | null;
+  faculty_id: string | null;
+  department_id: string | null;
   academic_title: string | null;
   office_location: string | null;
 };
 
 export type AdminProfile = {
   staff_number: string | null;
+  faculty: string | null;
   department: string | null;
+  faculty_id: string | null;
+  department_id: string | null;
   job_title: string | null;
 };
 

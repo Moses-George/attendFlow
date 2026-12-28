@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { useToast } from "@/components/toast-provider";
 import { useAppDispatch } from "@/store/hooks";
 import { sessionReceived } from "../auth-slice";
+import { authApi } from "../api/base-api";
 import { useSignInMutation } from "../api/auth-api";
 import { getApiErrorMessage } from "../api/error-message";
 import { getRoleDashboardPath, getStudentSetupPath } from "../role-route";
@@ -28,6 +29,7 @@ export function LoginForm() {
         email: String(formData.get("email")),
         password: String(formData.get("password")),
       }).unwrap();
+      dispatch(authApi.util.resetApiState());
       dispatch(sessionReceived(result.user));
 
       if (result.next_step === "student_setup") {

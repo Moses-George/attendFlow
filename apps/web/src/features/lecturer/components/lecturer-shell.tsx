@@ -19,10 +19,11 @@ import {
 import { useGetSessionQuery, useSignOutMutation } from "@/features/auth/api/auth-api";
 import { getApiErrorMessage } from "@/features/auth/api/error-message";
 import { sessionCleared } from "@/features/auth/auth-slice";
-import { RoleSwitcher } from "@/features/auth/components/role-switcher";
+import { authApi } from "@/features/auth/api/base-api";
 import { useToast } from "@/components/toast-provider";
 import { useAppDispatch } from "@/store/hooks";
 import { DemoLabel } from "@/components/workspace-ui";
+import { RoleSwitcher } from "@/components/role-switcher";
 import {
   SidebarBrand,
   SidebarCollapseButton,
@@ -30,6 +31,7 @@ import {
   SidebarSectionLabel,
 } from "@/components/workspace-sidebar";
 import { WorkspaceDialog } from "@/components/workspace-dialog";
+import { CurrentAcademicPeriodLabel } from "@/components/current-academic-period-label";
 import { reviewItems } from "../data/demo-data";
 
 type NavItem = { label: string; href: string; icon: LucideIcon; badge?: number };
@@ -92,6 +94,7 @@ export function LecturerShell({ children }: { children: ReactNode }) {
       showError(getApiErrorMessage(error, "We couldn’t sign you out. Check your connection and try again."));
       return;
     }
+    dispatch(authApi.util.resetApiState());
     dispatch(sessionCleared());
     router.replace("/login");
   }
@@ -123,11 +126,6 @@ export function LecturerShell({ children }: { children: ReactNode }) {
           >
             <CircleHelp aria-hidden="true" size={17} />
           </button>
-          <RoleSwitcher
-            activeRole={user?.active_role ?? null}
-            compact
-            roles={user?.roles ?? []}
-          />
           <span className="grid size-8 place-items-center rounded-full bg-[#ebf6f3] text-[11px] font-semibold text-[#096559]">
             {initials}
           </span>
@@ -214,10 +212,13 @@ export function LecturerShell({ children }: { children: ReactNode }) {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="m-0 truncate text-[12px] font-medium text-white">{name}</p>
-                <p className="m-0 truncate text-[10px] text-[#84a6a3]">Semester 1 · 2026/27</p>
+                <p className="m-0 truncate text-[10px] text-[#84a6a3]">
+                  <CurrentAcademicPeriodLabel />
+                </p>
               </div>
             </div>
           ) : null}
+          <RoleSwitcher collapsed={sidebarCollapsed} dark variant="sidebar" />
           <button
             aria-label={sidebarCollapsed ? "Help and accessibility" : undefined}
             className={`flex h-9 items-center rounded-lg text-[12px] text-[#b3c5c4] transition hover:bg-white/[0.06] hover:text-white ${
@@ -260,7 +261,9 @@ export function LecturerShell({ children }: { children: ReactNode }) {
 
         <div className="relative flex shrink-0 items-center gap-3">
           <DemoLabel />
-          <span className="hidden text-[12px] text-[#5a6d70] xl:inline">Sem 1 · 2026/27</span>
+          <span className="hidden text-[12px] text-[#5a6d70] xl:inline">
+            <CurrentAcademicPeriodLabel />
+          </span>
           <span aria-hidden="true" className="hidden h-4 w-px bg-[#e4e8e7] xl:inline" />
           <button
             aria-expanded={menuOpen}
@@ -280,11 +283,7 @@ export function LecturerShell({ children }: { children: ReactNode }) {
                 <p className="m-0 truncate text-[12px] font-semibold text-[#0f2426]">{name}</p>
                 <p className="m-0 text-[10px] text-[#5a6d70]">Lecturer workspace</p>
               </div>
-              <RoleSwitcher
-                activeRole={user?.active_role ?? null}
-                onSwitched={() => setMenuOpen(false)}
-                roles={user?.roles ?? []}
-              />
+              <RoleSwitcher onSelect={() => setMenuOpen(false)} variant="menu" />
               <button
                 className="mt-1 flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[12px] text-[#b42334] transition hover:bg-[#fdf0f2] disabled:opacity-60"
                 disabled={isLoading}

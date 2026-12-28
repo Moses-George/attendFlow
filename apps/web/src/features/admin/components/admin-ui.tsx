@@ -1,6 +1,14 @@
 import Link from "next/link";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { AlertCircle, AlertTriangle, ArrowRight, Check, ChevronRight, Info } from "lucide-react";
+import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Info,
+} from "lucide-react";
 import { WorkspaceDialog } from "@/components/workspace-dialog";
 
 export function AdminDialog({
@@ -9,15 +17,23 @@ export function AdminDialog({
   description,
   onClose,
   children,
+  size = "md",
 }: {
   open: boolean;
   title: string;
   description?: string;
   onClose: () => void;
   children: ReactNode;
+  size?: "md" | "lg";
 }) {
   return (
-    <WorkspaceDialog description={description} onClose={onClose} open={open} title={title}>
+    <WorkspaceDialog
+      description={description}
+      onClose={onClose}
+      open={open}
+      size={size}
+      title={title}
+    >
       {children}
     </WorkspaceDialog>
   );
@@ -198,39 +214,111 @@ export function AdminTable({
   rows: ReactNode[][];
   className?: string;
 }) {
+  const [pagination, setPagination] = useState({
+    page: 0,
+    pageSize: 10,
+    rowCount: rows.length,
+  });
+  const pageSize = pagination.pageSize;
+  const page = pagination.rowCount === rows.length ? pagination.page : 0;
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page, pageCount - 1);
+  const startIndex = currentPage * pageSize;
+  const visibleRows = rows.slice(startIndex, startIndex + pageSize);
+
   return (
-    <div className={`-mx-4 min-w-0 overflow-x-auto sm:-mx-5 ${className}`}>
-      <table className="w-full min-w-[660px] border-collapse text-left text-[13px]">
-        <thead>
-          <tr className="border-y border-[#e4e8e7] bg-[#f8faf9] text-[11px] font-medium text-[#5a6d70]">
-            {headers.map((header, i) => (
-              <th
-                className={`py-2.5 font-medium ${i === 0 ? "pl-4 pr-3 sm:pl-5" : i === headers.length - 1 ? "pl-3 pr-4 text-right sm:pr-5" : "px-3"}`}
-                key={header}
-              >
-                {header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[#edf1f0]">
-          {rows.map((row, rowIndex) => (
-            <tr
-              className="text-[#1f3639] transition-colors hover:bg-[#f8faf9]"
-              key={rowIndex}
-            >
-              {row.map((cell, cellIndex) => (
-                <td
-                  className={`py-3 align-middle ${cellIndex === 0 ? "pl-4 pr-3 sm:pl-5" : cellIndex === row.length - 1 ? "pl-3 pr-4 text-right sm:pr-5" : "px-3"}`}
-                  key={cellIndex}
+    <div className={`-mx-4 min-w-0 sm:-mx-5 ${className}`}>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[660px] border-collapse text-left text-[13px]">
+          <thead>
+            <tr className="border-y border-[#e4e8e7] bg-[#f8faf9] text-[11px] font-medium text-[#5a6d70]">
+              {headers.map((header, i) => (
+                <th
+                  className={`py-2.5 font-medium ${i === 0 ? "pl-4 pr-3 sm:pl-5" : i === headers.length - 1 ? "pl-3 pr-4 text-right sm:pr-5" : "px-3"}`}
+                  key={header}
                 >
-                  {cell}
-                </td>
+                  {header}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-[#edf1f0]">
+            {visibleRows.map((row, rowIndex) => (
+              <tr
+                className="text-[#1f3639] transition-colors hover:bg-[#f8faf9]"
+                key={startIndex + rowIndex}
+              >
+                {row.map((cell, cellIndex) => (
+                  <td
+                    className={`py-3 align-middle ${cellIndex === 0 ? "pl-4 pr-3 sm:pl-5" : cellIndex === row.length - 1 ? "pl-3 pr-4 text-right sm:pr-5" : "px-3"}`}
+                    key={cellIndex}
+                  >
+                    {cell}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > 10 ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#edf1f0] px-4 py-3 sm:px-5">
+          <div className="flex items-center gap-2 text-[11px] text-[#5a6d70]">
+            <span aria-live="polite">
+              Showing {startIndex + 1}–{Math.min(startIndex + pageSize, rows.length)} of{" "}
+              {rows.length}
+            </span>
+            <label className="flex items-center gap-1.5">
+              <span className="sr-only">Rows per page</span>
+              <select
+                aria-label="Rows per page"
+                className="h-8 rounded-md border border-[#d6dedd] bg-white px-2 text-[11px] text-[#0f2426] outline-none focus:border-[#0d7c6e]"
+                onChange={(event) =>
+                  setPagination({
+                    page: 0,
+                    pageSize: Number(event.target.value),
+                    rowCount: rows.length,
+                  })
+                }
+                value={pageSize}
+              >
+                {[10, 25, 50].map((size) => (
+                  <option key={size} value={size}>
+                    {size} / page
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              aria-label="Previous page"
+              className="grid size-8 place-items-center rounded-md border border-[#d6dedd] bg-white text-[#4f6366] transition hover:bg-[#f2f5f4] disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={currentPage === 0}
+              onClick={() =>
+                setPagination({ ...pagination, page: currentPage - 1, rowCount: rows.length })
+              }
+              type="button"
+            >
+              <ChevronLeft aria-hidden="true" size={15} />
+            </button>
+            <span className="min-w-[5.5rem] px-2 text-center text-[11px] font-medium tabular-nums text-[#4f6366]">
+              Page {currentPage + 1} of {pageCount}
+            </span>
+            <button
+              aria-label="Next page"
+              className="grid size-8 place-items-center rounded-md border border-[#d6dedd] bg-white text-[#4f6366] transition hover:bg-[#f2f5f4] disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={currentPage >= pageCount - 1}
+              onClick={() =>
+                setPagination({ ...pagination, page: currentPage + 1, rowCount: rows.length })
+              }
+              type="button"
+            >
+              <ChevronRight aria-hidden="true" size={15} />
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

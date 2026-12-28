@@ -34,9 +34,11 @@ AuthNextStep = Literal["student_setup", "workspace_selection", "dashboard"]
 
 class StudentProfileData(BaseModel):
     matric_number: str | None = Field(default=None, max_length=50)
+    faculty: str | None = Field(default=None, max_length=160)
     department: str | None = Field(default=None, max_length=120)
+    faculty_id: uuid.UUID | None = None
+    department_id: uuid.UUID | None = None
     programme: str | None = Field(default=None, max_length=160)
-    study_level: str | None = Field(default=None, max_length=30)
     admission_year: int | None = Field(default=None, ge=1900, le=2200)
 
     model_config = ConfigDict(from_attributes=True, str_strip_whitespace=True)
@@ -44,7 +46,10 @@ class StudentProfileData(BaseModel):
 
 class LecturerProfileData(BaseModel):
     staff_number: str | None = Field(default=None, max_length=50)
+    faculty: str | None = Field(default=None, max_length=160)
     department: str | None = Field(default=None, max_length=120)
+    faculty_id: uuid.UUID | None = None
+    department_id: uuid.UUID | None = None
     academic_title: str | None = Field(default=None, max_length=80)
     office_location: str | None = Field(default=None, max_length=120)
 
@@ -53,7 +58,10 @@ class LecturerProfileData(BaseModel):
 
 class AdminProfileData(BaseModel):
     staff_number: str | None = Field(default=None, max_length=50)
+    faculty: str | None = Field(default=None, max_length=160)
     department: str | None = Field(default=None, max_length=120)
+    faculty_id: uuid.UUID | None = None
+    department_id: uuid.UUID | None = None
     job_title: str | None = Field(default=None, max_length=100)
 
     model_config = ConfigDict(from_attributes=True, str_strip_whitespace=True)
@@ -135,7 +143,12 @@ class WorkspaceRequest(BaseModel):
 
 
 class UpdateUserRolesRequest(RoleAssignmentRequest):
-    pass
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class UpdateUserStatusRequest(BaseModel):
+    is_active: bool
+    reason: str | None = Field(default=None, max_length=500)
 
 
 class WorkspaceResponse(BaseModel):

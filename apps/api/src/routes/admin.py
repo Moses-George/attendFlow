@@ -1,13 +1,14 @@
 import uuid
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import delete, select
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from core.auth import get_current_user, hash_password_async
 from core.database import get_async_db
+from models.academic import Department, Faculty
 from models.auth import (
     DeviceRecoveryRequest,
     StudentConsent,
@@ -18,10 +19,14 @@ from models.profiles import StudentProfile
 from models.user import User
 from schemas.user import (
     ADMIN_ROLES,
+    AdminProfileData,
     AdminRole,
     AdminUserCreate,
     DeviceRecoveryRequestResponse,
+    LecturerProfileData,
+    StudentProfileData,
     UpdateUserRolesRequest,
+    UpdateUserStatusRequest,
     UserResponse,
     has_admin_role,
 )
@@ -37,10 +42,7 @@ def _require_admin(
     allowed_roles: tuple[AdminRole, ...] = ADMIN_ROLES,
 ) -> AdminRole:
     active_role = getattr(request.state, "active_role", None)
-    if (
-        active_role not in allowed_roles
-        or active_role not in user.roles
-    ):
+    if active_role not in allowed_roles or active_role not in user.roles:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You do not have permission for this administrator action.",
@@ -73,6 +75,126 @@ def _enforce_department_scope(
         )
 
 
+def _user_matches_department(
+    user: User,
+    department_id: uuid.UUID | None,
+    department_name: str | None,
+) -> bool:
+    profiles = [user.student_profile, user.lecturer_profile, user.admin_profile]
+    normalized = department_name.strip().lower() if department_name else None
+    for profile in profiles:
+        if profile is None:
+            continue
+        if department_id is not None and profile.department_id == department_id:
+            return True
+        if (
+            normalized
+            and profile.department
+            and profile.department.strip().lower() == normalized
+        ):
+            return True
+    return False
+
+
+async def _hydrate_profile_org(
+    db: AsyncSession,
+    profile: StudentProfileData | LecturerProfileData | AdminProfileData | None,
+):
+    if profile is None:
+        return None
+    updates: dict[str, object] = {}
+    if profile.department_id is not None:
+        dept = await db.get(Department, profile.department_id)
+        if dept is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Selected department was not found.",
+            )
+        updates["department"] = dept.name
+        updates["faculty_id"] = dept.faculty_id
+        fac = await db.get(Faculty, dept.faculty_id)
+        if fac is not None:
+            updates["faculty"] = fac.name
+    elif profile.faculty_id is not None:
+        fac = await db.get(Faculty, profile.faculty_id)
+        if fac is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Selected faculty was not found.",
+            )
+        updates["faculty"] = fac.name
+    return profile.model_copy(update=updates) if updates else profile
+
+
+@router.get("/users", response_model=list[UserResponse])
+async def list_school_users(
+    request: Request,
+    search: str | None = Query(default=None),
+    role: str | None = Query(default=None),
+    department_id: uuid.UUID | None = Query(default=None),
+    is_active: bool | None = Query(default=None),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+):
+    active_role = _require_admin(request, current_user)
+    scoped_dept_id: uuid.UUID | None = department_id
+    scoped_dept_name: str | None = None
+
+    if active_role == "department_admin":
+        profile = current_user.admin_profile
+        scoped_dept_id = profile.department_id if profile else None
+        scoped_dept_name = profile.department if profile else None
+        if scoped_dept_id is None and not scoped_dept_name:
+            return []
+    elif department_id is not None:
+        dept = await db.get(Department, department_id)
+        scoped_dept_name = dept.name if dept else None
+
+    stmt = select(User).order_by(
+        User.is_active.desc(),
+        User.first_name,
+        User.last_name,
+        User.email,
+    )
+    if is_active is not None:
+        stmt = stmt.where(User.is_active.is_(is_active))
+
+    users = (await db.scalars(stmt)).all()
+    term = search.strip().lower() if search else ""
+    results: list[UserResponse] = []
+
+    for u in users:
+        if role and role != "All" and role not in (u.roles or []):
+            continue
+        if (scoped_dept_id is not None or scoped_dept_name is not None) and not _user_matches_department(
+            u, scoped_dept_id, scoped_dept_name
+        ):
+            continue
+        if term:
+            haystack = " ".join(
+                filter(
+                    None,
+                    [
+                        u.first_name,
+                        u.middle_name,
+                        u.last_name,
+                        u.email,
+                        u.student_profile.matric_number if u.student_profile else None,
+                        u.lecturer_profile.staff_number if u.lecturer_profile else None,
+                        u.admin_profile.staff_number if u.admin_profile else None,
+                        u.student_profile.department if u.student_profile else None,
+                        u.lecturer_profile.department if u.lecturer_profile else None,
+                        u.admin_profile.department if u.admin_profile else None,
+                    ],
+                )
+            ).lower()
+            if term not in haystack:
+                continue
+        results.append(user_response(u))
+
+    return results
+
+
 @router.post("/users", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def create_school_user(
     payload: AdminUserCreate,
@@ -82,7 +204,7 @@ async def create_school_user(
 ):
     _require_admin(request, current_user, ("school_admin",))
     existing = await db.scalar(
-        select(User.id).where(User.email == payload.email.lower())
+        select(User.id).where(func.lower(User.email) == payload.email.lower())
     )
     if existing is not None:
         raise HTTPException(
@@ -91,6 +213,10 @@ async def create_school_user(
         )
 
     roles = list(dict.fromkeys(payload.roles))
+    student_profile = await _hydrate_profile_org(db, payload.student_profile)
+    lecturer_profile = await _hydrate_profile_org(db, payload.lecturer_profile)
+    admin_profile = await _hydrate_profile_org(db, payload.admin_profile)
+
     user = User(
         email=payload.email.lower(),
         password=await hash_password_async(payload.password),
@@ -98,13 +224,14 @@ async def create_school_user(
         middle_name=payload.middle_name,
         last_name=payload.last_name,
         roles=roles,
+        is_active=True,
     )
     sync_role_profiles(
         user,
         roles,
-        student_profile=payload.student_profile,
-        lecturer_profile=payload.lecturer_profile,
-        admin_profile=payload.admin_profile,
+        student_profile=student_profile,
+        lecturer_profile=lecturer_profile,
+        admin_profile=admin_profile,
     )
     db.add(user)
     try:
@@ -271,13 +398,17 @@ async def update_user_roles(
             detail="You cannot remove your own school administrator role.",
         )
 
+    student_profile = await _hydrate_profile_org(db, payload.student_profile)
+    lecturer_profile = await _hydrate_profile_org(db, payload.lecturer_profile)
+    admin_profile = await _hydrate_profile_org(db, payload.admin_profile)
+
     target.roles = list(dict.fromkeys(payload.roles))
     sync_role_profiles(
         target,
         target.roles,
-        student_profile=payload.student_profile,
-        lecturer_profile=payload.lecturer_profile,
-        admin_profile=payload.admin_profile,
+        student_profile=student_profile,
+        lecturer_profile=lecturer_profile,
+        admin_profile=admin_profile,
     )
     target.token_version += 1
     if "student" not in target.roles:
@@ -298,5 +429,32 @@ async def update_user_roles(
             status_code=status.HTTP_409_CONFLICT,
             detail="A profile identifier is already assigned to another user.",
         ) from error
+    await db.refresh(target)
+    return user_response(target)
+
+
+@router.patch("/users/{user_id}/status", response_model=UserResponse)
+async def update_user_status(
+    user_id: uuid.UUID,
+    payload: UpdateUserStatusRequest,
+    request: Request,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_async_db),
+):
+    _require_admin(request, current_user, ("school_admin",))
+    target = await db.get(User, user_id)
+    if target is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found.",
+        )
+    if target.id == current_user.id and not payload.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="You cannot deactivate your own account.",
+        )
+    target.is_active = payload.is_active
+    target.token_version += 1
+    await db.commit()
     await db.refresh(target)
     return user_response(target)

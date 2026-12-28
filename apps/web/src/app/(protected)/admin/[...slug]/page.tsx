@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import {
   CourseOfferingsView,
@@ -35,7 +36,11 @@ export default async function AdminSubPage({
     case "offerings":
       return <CourseOfferingsView />;
     case "assignments":
-      return <LecturerAssignmentsView />;
+      return (
+        <Suspense fallback={<div className="py-12 text-center text-[13px] text-[#78898c]">Loading assignments…</div>}>
+          <LecturerAssignmentsView />
+        </Suspense>
+      );
     case "imports":
       return <AdminImportView />;
     case "imports/map":

@@ -36,6 +36,17 @@ const baseQueryWithSessionHandling: BaseQueryFn<
 export const authApi = createApi({
   reducerPath: "authApi",
   baseQuery: baseQueryWithSessionHandling,
-  tagTypes: ["Session"],
+  tagTypes: [
+    "Session",
+    "Faculties",
+    "Departments",
+    "AcademicOverview",
+    "AcademicYears",
+    "AcademicPeriod",
+    "Offerings",
+    "Assignments",
+    "ReferenceUsers",
+    "AdminUsers",
+  ],
   endpoints: () => ({}),
 });

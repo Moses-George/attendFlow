@@ -13,9 +13,11 @@ class StudentProfile(BaseModel):
 
     user_id = Column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     matric_number = Column(String(50), nullable=True)
+    faculty = Column(String(160), nullable=True)
     department = Column(String(120), nullable=True)
+    faculty_id = Column(ForeignKey("faculties.id", ondelete="SET NULL"), nullable=True)
+    department_id = Column(ForeignKey("departments.id", ondelete="SET NULL"), nullable=True)
     programme = Column(String(160), nullable=True)
-    study_level = Column(String(30), nullable=True)
     admission_year = Column(Integer, nullable=True)
 
     user = relationship("User", back_populates="student_profile")
@@ -32,7 +34,10 @@ class LecturerProfile(BaseModel):
 
     user_id = Column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     staff_number = Column(String(50), nullable=True)
+    faculty = Column(String(160), nullable=True)
     department = Column(String(120), nullable=True)
+    faculty_id = Column(ForeignKey("faculties.id", ondelete="SET NULL"), nullable=True)
+    department_id = Column(ForeignKey("departments.id", ondelete="SET NULL"), nullable=True)
     academic_title = Column(String(80), nullable=True)
     office_location = Column(String(120), nullable=True)
 
@@ -48,7 +53,10 @@ class AdminProfile(BaseModel):
 
     user_id = Column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     staff_number = Column(String(50), nullable=True)
+    faculty = Column(String(160), nullable=True)
     department = Column(String(120), nullable=True)
+    faculty_id = Column(ForeignKey("faculties.id", ondelete="SET NULL"), nullable=True)
+    department_id = Column(ForeignKey("departments.id", ondelete="SET NULL"), nullable=True)
     job_title = Column(String(100), nullable=True)
 
     user = relationship("User", back_populates="admin_profile")
