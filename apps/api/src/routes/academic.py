@@ -19,6 +19,7 @@ from models.academic import (
     LecturerAssignment,
 )
 from models.user import User
+from models.registrations import StudentCourseRegistration
 from routes.reference import serialize_faculty, serialize_period
 from schemas.academic import (
     AcademicOverviewResponse,
@@ -659,6 +660,16 @@ async def delete_course_offering(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Department administrators can only remove offerings in their own department.",
             )
+    student_registration = await db.scalar(
+        select(StudentCourseRegistration.id)
+        .where(StudentCourseRegistration.course_offering_id == offering_id)
+        .limit(1)
+    )
+    if student_registration is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This offering has student registrations and cannot be deleted. Archive it instead.",
+        )
     await db.delete(offering)
     await db.commit()
 

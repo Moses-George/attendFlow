@@ -6,6 +6,7 @@ import {
   UsersRolesView,
 } from "@/features/admin/components/academic-views";
 import { AdminImportView } from "@/features/admin/components/admin-import-view";
+import { RegistrationOverviewView } from "@/features/admin/components/registration-overview-view";
 import { isAdminImportRoute } from "@/features/admin/components/admin-import-routes";
 import {
   PoliciesView,
@@ -43,6 +44,8 @@ export default async function AdminSubPage({
       );
     case "imports":
       return <AdminImportView />;
+    case "registrations":
+      return <RegistrationOverviewView />;
     case "imports/map":
     case "imports/validate":
     case "imports/preview":

@@ -232,14 +232,14 @@ export function AcademicSetupView() {
         </AdminNotice>
       ) : null}
 
-      <AdminNotice className="mb-5" title="How academic setup works">
+      {/* <AdminNotice className="mb-5" title="How academic setup works">
         An academic year is the overall session (for example, 2026/2027). Semester 1 and
         Semester 2 are separate teaching periods inside that session, each with its own
         dates and registration window. Save a period to configure it; use “Save and set as
         current” only when that semester should become the institution’s active period.
         When a semester is first configured, active offerings from the same semester in the
         immediately previous session are copied. Lecturer assignments are made separately.
-      </AdminNotice>
+      </AdminNotice> */}
 
       <div className="mb-5 grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
         <AdminMetricCard

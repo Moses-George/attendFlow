@@ -39,9 +39,24 @@ class StudentProfileData(BaseModel):
     faculty_id: uuid.UUID | None = None
     department_id: uuid.UUID | None = None
     programme: str | None = Field(default=None, max_length=160)
-    admission_year: int | None = Field(default=None, ge=1900, le=2200)
+    entry_academic_session: str | None = Field(
+        default=None, min_length=9, max_length=9, pattern=r"^\d{4}/\d{4}$"
+    )
+    programme_duration_years: int | None = Field(default=None, ge=1, le=10)
 
     model_config = ConfigDict(from_attributes=True, str_strip_whitespace=True)
+
+    @model_validator(mode="after")
+    def validate_entry_session(self):
+        if self.entry_academic_session:
+            start_year, end_year = (
+                int(year) for year in self.entry_academic_session.split("/")
+            )
+            if end_year != start_year + 1:
+                raise ValueError(
+                    "Entry academic session must use consecutive years (for example, 2025/2026)."
+                )
+        return self
 
 
 class LecturerProfileData(BaseModel):

@@ -1,23 +1,111 @@
+"use client";
+
 import Link from "next/link";
 import {
   ArrowRight,
   ClipboardList,
   Plus,
   Radio,
-  ShieldAlert,
-  TrendingUp,
   Users,
 } from "lucide-react";
-import { lecturerCourses, attendanceTrend } from "../data/demo-data";
-import { AttendanceBarChart } from "@/components/workspace-charts";
-import { DemoTable, PageHeading, Panel, PrimaryLink, StatCard, StatusBadge } from "@/components/workspace-ui";
+import { getApiErrorMessage } from "@/features/auth/api/error-message";
+import { useGetLecturerDashboardQuery } from "@/store/api/lecturer-api";
+import { useGetLecturerSessionsQuery } from "@/store/api/attendance-api";
+import { DemoTable, Notice, PageHeading, Panel, PrimaryLink, StatCard, StatusBadge } from "@/components/workspace-ui";
 
-export function OverviewView({ lecturerName = "Dr. Chidi Okafor" }: { lecturerName?: string }) {
-  const totalStudents = lecturerCourses.reduce((total, course) => total + course.enrolled, 0);
-  const averageAttendance = Math.round(
-    lecturerCourses.reduce((total, course) => total + course.attendance, 0) / lecturerCourses.length,
+function courseSlug(code: string) {
+  return code.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function attendanceForCourse(
+  courseId: string,
+  sessions: { course_offering_id: string; status: string; registered_count: number; present_count: number }[],
+) {
+  const completed = sessions.filter(
+    (session) => session.course_offering_id === courseId && session.status === "finalised",
   );
-  const liveProgress = Math.round((104 / 120) * 100);
+  const registered = completed.reduce((total, session) => total + session.registered_count, 0);
+  const present = completed.reduce((total, session) => total + session.present_count, 0);
+  return registered ? `${Math.round((present / registered) * 100)}%` : "—";
+}
+
+export function OverviewView({ lecturerName = "Lecturer" }: { lecturerName?: string }) {
+  const {
+    currentData: dashboard,
+    isLoading,
+    isError,
+    error,
+  } = useGetLecturerDashboardQuery();
+  const {
+    currentData: sessions = [],
+    isLoading: sessionsLoading,
+    isError: sessionsError,
+  } = useGetLecturerSessionsQuery(undefined, { pollingInterval: 15_000 });
+  const periodLabel =
+    dashboard?.academic_year_label && dashboard.semester
+      ? `${dashboard.academic_year_label} · ${dashboard.semester}`
+      : "No active teaching period";
+  const courses = dashboard?.courses ?? [];
+  const liveSessions = sessions.filter((session) => session.status === "open");
+  const completedSessions = sessions.filter((session) => session.status === "finalised");
+  const totalRegistered = dashboard?.registered_students_count ?? 0;
+  const completedRegistered = completedSessions.reduce(
+    (total, session) => total + session.registered_count,
+    0,
+  );
+  const completedPresent = completedSessions.reduce(
+    (total, session) => total + session.present_count,
+    0,
+  );
+  const averageAttendance = completedRegistered
+    ? `${Math.round((completedPresent / completedRegistered) * 100)}%`
+    : "—";
+  const featuredSession = liveSessions[0];
+
+  const courseRows = courses.map((course) => {
+    const courseSessions = sessions
+      .filter((session) => session.course_offering_id === course.id)
+      .sort((left, right) => left.starts_at.localeCompare(right.starts_at));
+    const nextSession = courseSessions.find(
+      (session) => session.status === "open" || session.status === "scheduled",
+    );
+    return [
+      <span className="flex flex-col" key="course">
+        <span className="font-medium text-[#0f2426]">
+          <span className="mr-1.5 rounded border border-[#e4e8e7] bg-[#f8faf9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#0f2426]">
+            {course.code}
+          </span>
+          {course.title}
+        </span>
+        <span className="mt-0.5 text-[11px] text-[#78898c]">
+          {course.department_name} · {course.credit_units} credits
+        </span>
+      </span>,
+      <span className="text-[12px] text-[#4f6366]" key="next">
+        {nextSession
+          ? nextSession.status === "open"
+            ? "Open now"
+            : new Date(nextSession.starts_at).toLocaleString()
+          : "Not scheduled"}
+      </span>,
+      <span className="font-medium tabular-nums" key="enrolled">
+        {course.registered_students}
+      </span>,
+      <span className="text-[12px] text-[#78898c]" key="attendance">
+        {attendanceForCourse(course.id, sessions)}
+      </span>,
+      <StatusBadge key="status" tone={nextSession?.status === "open" ? "success" : "neutral"}>
+        {nextSession?.status === "open" ? "Session open" : `Assigned · ${course.role}`}
+      </StatusBadge>,
+      <Link
+        className="whitespace-nowrap text-[12px] font-medium text-[#0d7c6e] hover:underline"
+        href={`/lecturer/courses/${courseSlug(course.code)}`}
+        key="action"
+      >
+        Open →
+      </Link>,
+    ];
+  });
 
   return (
     <>
@@ -28,180 +116,150 @@ export function OverviewView({ lecturerName = "Dr. Chidi Okafor" }: { lecturerNa
             Start session
           </PrimaryLink>
         }
-        description="Monday, 7 December 2026 · Semester 1"
+        description={periodLabel}
         eyebrow="Teaching overview"
         title={`Good morning, ${lecturerName}`}
       />
 
-      {/* KPI Strip */}
+      {isError ? (
+        <Notice className="mb-4" title="Unable to load current course assignments" tone="red">
+          {getApiErrorMessage(error, "The current teaching overview could not be loaded.")}
+        </Notice>
+      ) : null}
+      {sessionsError ? (
+        <Notice className="mb-4" title="Unable to load attendance sessions" tone="red">
+          Refresh the page to retry. Course assignment data remains available.
+        </Notice>
+      ) : null}
+      {!isError && !isLoading && !dashboard?.academic_year_label ? (
+        <Notice className="mb-4" title="No current teaching period" tone="amber">
+          An administrator needs to set the current academic year and semester before current course assignments can be shown.
+        </Notice>
+      ) : null}
+
       <div className="mb-4 grid grid-cols-2 gap-3.5 xl:grid-cols-4">
         <StatCard
           icon={<Users size={15} />}
           label="Registered students"
-          note="Across 3 active offerings"
-          value={String(totalStudents)}
-        />
-        <StatCard
-          icon={<TrendingUp size={15} />}
-          label="Average attendance"
-          note="+2.1% vs last 4 sessions"
-          tone="accent"
-          value={`${averageAttendance}%`}
+          note={`Across ${dashboard?.courses_count ?? 0} active offerings`}
+          value={isLoading || isError ? "—" : String(totalRegistered)}
         />
         <StatCard
           icon={<ClipboardList size={15} />}
-          label="Needs review"
-          note="3 attempts · 2 flags · 4 corrections"
-          tone="warning"
-          value="9"
+          label="Attendance sessions"
+          note={`${completedSessions.length} finalised`}
+          value={sessionsLoading || sessionsError ? "—" : String(sessions.length)}
         />
         <StatCard
-          icon={<ShieldAlert size={15} />}
-          label="Support opportunities"
-          note="Weekly early-warning list"
-          value="12"
+          icon={<Radio size={15} />}
+          label="Live sessions"
+          note="Accepting student check-ins"
+          tone="accent"
+          value={sessionsLoading || sessionsError ? "—" : String(liveSessions.length)}
+        />
+        <StatCard
+          icon={<Users size={15} />}
+          label="Average attendance"
+          note="Finalised rosters only"
+          value={sessionsLoading || sessionsError ? "—" : averageAttendance}
         />
       </div>
 
-      {/* Main Analytics + Live Session Control */}
       <div className="mb-4 grid gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(290px,0.9fr)]">
         <Panel
           action={
-            <Link
-              className="text-[12px] font-medium text-[#0d7c6e] hover:underline"
-              href="/lecturer/reports"
-            >
-              Full report →
+            <Link className="text-[12px] font-medium text-[#0d7c6e] hover:underline" href="/lecturer/sessions/live">
+              All sessions →
             </Link>
           }
-          description="Attendance percentage across the last 12 sessions"
-          title="Attendance trend"
+          description="Scheduled, open, and finalised attendance sessions."
+          title="Recent sessions"
         >
-          <div className="pt-2">
-            <AttendanceBarChart
-              ariaLabel="Attendance by the last 12 sessions"
-              height={210}
-              minimum={75}
-              values={attendanceTrend}
-            />
-          </div>
+          {sessionsLoading ? (
+            <p className="m-0 py-7 text-center text-[12px] text-[#78898c]" role="status">Loading sessions…</p>
+          ) : sessions.length ? (
+            <ul className="m-0 list-none divide-y divide-[#edf1f0] p-0">
+              {sessions.slice(0, 5).map((session) => (
+                <li className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0" key={session.id}>
+                  <div>
+                    <p className="m-0 text-[13px] font-medium text-[#0f2426]">
+                      <span className="font-mono text-[11px] text-[#5a6d70]">{session.course_code}</span> · {session.title}
+                    </p>
+                    <p className="mb-0 mt-1 text-[11px] text-[#5a6d70]">
+                      {new Date(session.starts_at).toLocaleString()} · {session.present_count}/{session.registered_count} present
+                    </p>
+                  </div>
+                  <Link className="inline-flex items-center gap-2 text-[12px] font-medium text-[#0d7c6e] hover:underline" href={`/lecturer/sessions/${session.id}`}>
+                    <StatusBadge tone={session.status === "open" ? "success" : "neutral"}>{session.status}</StatusBadge>
+                    View <ArrowRight aria-hidden="true" size={12} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="m-0 py-7 text-center text-[12px] text-[#78898c]">
+              {sessionsError ? "Sessions are unavailable right now." : "No attendance sessions have been created yet."}
+            </p>
+          )}
         </Panel>
 
         <section className="relative flex flex-col justify-between overflow-hidden rounded-xl border border-[#193b3c] bg-[#0c2426] p-5 text-white shadow-[0_4px_20px_rgba(12,36,38,0.12)]">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-16 size-56 rounded-full bg-[radial-gradient(circle,rgba(52,198,165,0.22),transparent_68%)]"
-          />
           <div className="relative">
             <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#34c6a5]/30 bg-[#34c6a5]/15 px-2.5 py-0.5 text-[11px] font-medium text-[#8ef0d6]">
-                <span className="relative flex size-1.5">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5cd6b8] opacity-75" />
-                  <span className="relative inline-flex size-1.5 rounded-full bg-[#5cd6b8]" />
-                </span>
-                Live now
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.08] px-2.5 py-0.5 text-[11px] font-medium text-[#cde8df]">
+                <span className={`size-1.5 rounded-full ${featuredSession ? "bg-[#5cd6b8]" : "bg-[#9bb4b1]"}`} />
+                {featuredSession ? "Check-in open" : "No live session"}
               </span>
               <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#8cbab4]">
-                <Radio aria-hidden="true" size={12} />
-                LT 2
+                <Radio aria-hidden="true" size={12} /> {periodLabel}
               </span>
             </div>
-
             <div className="mt-5">
-              <p className="m-0 font-mono text-[12px] font-medium text-[#8cbab4]">CSC 401</p>
+              <p className="m-0 font-mono text-[12px] font-medium text-[#8cbab4]">
+                {featuredSession?.course_code ?? "Teaching"}
+              </p>
               <h2 className="mb-0 mt-0.5 text-[20px] font-semibold tracking-[-0.02em] text-white">
-                Artificial Intelligence
+                {featuredSession?.title ?? "Start an attendance session"}
               </h2>
-              <p className="mb-0 mt-0.5 text-[12px] text-[#a9c7c4]">Lecture 21 · Window open</p>
-            </div>
-
-            <div className="mt-5">
-              <div className="mb-1.5 flex items-baseline justify-between text-[12px] tabular-nums">
-                <span className="text-[#cde8df]">
-                  <strong className="text-[18px] font-semibold text-white">104</strong> / 120 marked
-                </span>
-                <span className="font-mono text-[#8ef0d6]">{liveProgress}%</span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-                <div
-                  className="h-full rounded-full bg-[#5cd6b8]"
-                  style={{ width: `${liveProgress}%` }}
-                />
-              </div>
-              <p className="mb-0 mt-2 text-[11px] text-[#a9c7c4] tabular-nums">
-                8 verifying · 3 queued for human review
+              <p className="mb-0 mt-1 text-[12px] text-[#a9c7c4]">
+                {featuredSession
+                  ? `${featuredSession.course_title} · closes ${new Date(featuredSession.ends_at).toLocaleTimeString()}`
+                  : "Scheduled sessions wait for you to open them."}
               </p>
             </div>
           </div>
-
           <Link
             className="relative mt-5 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#5cd6b8] px-4 text-[13px] font-semibold text-[#0b2324] transition hover:bg-[#7ce2c9]"
-            href="/lecturer/sessions/live"
+            href={featuredSession ? `/lecturer/sessions/${featuredSession.id}` : "/lecturer/sessions/new"}
           >
-            Open session control
+            {featuredSession ? "Open live controls" : "Create a session"}
             <ArrowRight aria-hidden="true" size={14} />
+          </Link>
+          <Link className="relative mt-2 inline-flex h-8 w-full items-center justify-center text-[11px] font-medium text-[#a9c7c4] transition hover:text-white" href="/lecturer/sessions/live">
+            View all sessions
           </Link>
         </section>
       </div>
 
-      {/* Courses Table */}
       <Panel
-        action={
-          <Link
-            className="text-[12px] font-medium text-[#0d7c6e] hover:underline"
-            href="/lecturer/courses"
-          >
-            View all →
-          </Link>
-        }
-        description="Assigned offerings for Semester 1, 2026/27"
+        action={<Link className="text-[12px] font-medium text-[#0d7c6e] hover:underline" href="/lecturer/courses">View all →</Link>}
+        description={periodLabel}
         title="Your courses"
       >
-        <DemoTable
-          headers={["Course", "Next session", "Enrolled", "Attendance", "Status", "Action"]}
-          rows={lecturerCourses.map((course) => [
-            <span className="flex flex-col" key="course">
-              <span className="font-medium text-[#0f2426]">
-                <span className="mr-1.5 rounded border border-[#e4e8e7] bg-[#f8faf9] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#0f2426]">
-                  {course.code}
-                </span>
-                {course.title}
-              </span>
-              <span className="mt-0.5 text-[11px] text-[#78898c]">{course.room}</span>
-            </span>,
-            <span className="text-[12px] text-[#4f6366] tabular-nums" key="next">
-              {course.nextSession}
-            </span>,
-            <span className="font-medium tabular-nums" key="enrolled">
-              {course.enrolled}
-            </span>,
-            <span className="inline-flex items-center gap-2 tabular-nums" key="rate">
-              <span className="h-1.5 w-14 overflow-hidden rounded-full bg-[#eaefee]">
-                <span
-                  className="block h-full rounded-full bg-[#0d7c6e]"
-                  style={{ width: `${course.attendance}%` }}
-                />
-              </span>
-              <span className="font-semibold text-[#0f2426]">{course.attendance}%</span>
-            </span>,
-            <StatusBadge
-              key="status"
-              tone={course.nextSession.includes("Live") ? "success" : "neutral"}
-            >
-              {course.nextSession.includes("Live") ? "Live" : "Scheduled"}
-            </StatusBadge>,
-            <Link
-              className="whitespace-nowrap text-[12px] font-medium text-[#0d7c6e] hover:underline"
-              href={`/lecturer/courses/${course.slug}`}
-              key="action"
-            >
-              Open →
-            </Link>,
-          ])}
-        />
-        <p className="mb-0 mt-3 text-[11px] text-[#78898c]">
-          Showing {lecturerCourses.length} offerings · Demo dataset
-        </p>
+        {isLoading ? (
+          <p className="m-0 py-7 text-center text-[12px] text-[#78898c]" role="status">Loading assigned courses…</p>
+        ) : courses.length ? (
+          <DemoTable headers={["Course", "Next session", "Enrolled", "Attendance", "Status", "Action"]} rows={courseRows} />
+        ) : (
+          <p className="m-0 py-7 text-center text-[12px] text-[#78898c]">
+            {isError ? "Assigned courses are unavailable right now." : "No active course assignments for this teaching period."}
+          </p>
+        )}
+        {courses.length ? (
+          <p className="mb-0 mt-3 text-[11px] text-[#78898c]">
+            Showing {courses.length} active offerings · student totals from imported registrations
+          </p>
+        ) : null}
       </Panel>
     </>
   );

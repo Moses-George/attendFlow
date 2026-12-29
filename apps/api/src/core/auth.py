@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from core.config import settings
 from core.database import get_async_db
 from models.user import User
+from services.admin_audit import record_admin_audit_event as _record_admin_audit_event
 
 pwd_context = CryptContext(
     schemes=["pbkdf2_sha256"],
@@ -92,4 +93,33 @@ async def get_current_user(
     if active_role is not None and active_role not in user.roles:
         raise credentials_exception
     request.state.active_role = active_role
+    if request.method in {"POST", "PUT", "PATCH", "DELETE"} and request.url.path.startswith(
+        ("/api/admin/", "/api/academic/")
+    ):
+        route = request.scope.get("route")
+        route_path = getattr(route, "path", request.url.path)
+        route_name = getattr(route, "name", None) or request.method.lower()
+        target_id = next(
+            (
+                str(value)
+                for name, value in request.path_params.items()
+                if name.endswith("_id") or name == "id"
+            ),
+            None,
+        )
+        db.info["admin_audit_context"] = {
+            "actor_id": user.id,
+            "actor_name": " ".join(
+                part
+                for part in (user.first_name, user.middle_name, user.last_name)
+                if part
+            )
+            or user.email,
+            "actor_email": user.email,
+            "actor_role": active_role or "",
+            "method": request.method,
+            "action": route_name,
+            "resource": route_path,
+            "target_id": target_id,
+        }
     return user

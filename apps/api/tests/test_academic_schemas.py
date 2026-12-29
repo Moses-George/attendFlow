@@ -20,6 +20,7 @@ from schemas.academic import (
     LecturerAssignmentCreate,
     LecturerAssignmentUpdate,
 )
+from schemas.user import StudentProfileData
 
 
 def admin_request() -> Request:
@@ -108,6 +109,17 @@ class AcademicYearCreateTests(unittest.TestCase):
         year = AcademicYearCreate(label=" 2026/2027 ")
 
         self.assertEqual(year.label, "2026/2027")
+
+    def test_student_profile_requires_consecutive_entry_session_years(self):
+        profile = StudentProfileData(
+            entry_academic_session="2025/2026",
+            programme_duration_years=4,
+        )
+        self.assertEqual(profile.entry_academic_session, "2025/2026")
+        self.assertEqual(profile.programme_duration_years, 4)
+
+        with self.assertRaises(ValidationError):
+            StudentProfileData(entry_academic_session="2025/2027")
 
 
 class AcademicOverviewTests(unittest.IsolatedAsyncioTestCase):

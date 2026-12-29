@@ -18,7 +18,8 @@ class StudentProfile(BaseModel):
     faculty_id = Column(ForeignKey("faculties.id", ondelete="SET NULL"), nullable=True)
     department_id = Column(ForeignKey("departments.id", ondelete="SET NULL"), nullable=True)
     programme = Column(String(160), nullable=True)
-    admission_year = Column(Integer, nullable=True)
+    entry_academic_session = Column(String(9), nullable=True)
+    programme_duration_years = Column(Integer, nullable=True)
 
     user = relationship("User", back_populates="student_profile")
 

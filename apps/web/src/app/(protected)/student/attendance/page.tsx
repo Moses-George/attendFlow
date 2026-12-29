@@ -3,12 +3,12 @@ import { AttendanceFlow } from "@/features/student/components/attendance-flow";
 export default async function StudentAttendancePage({
   searchParams,
 }: {
-  searchParams: Promise<{ course?: string | string[] }>;
+  searchParams: Promise<{ session_id?: string | string[] }>;
 }) {
-  const { course } = await searchParams;
+  const { session_id: sessionId } = await searchParams;
   return (
     <AttendanceFlow
-      courseSlug={typeof course === "string" ? course : undefined}
+      sessionId={typeof sessionId === "string" ? sessionId : undefined}
     />
   );
 }

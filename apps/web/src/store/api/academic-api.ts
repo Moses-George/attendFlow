@@ -108,7 +108,13 @@ export const academicApi = authApi.injectEndpoints({
         method: "PUT",
         body,
       }),
-      invalidatesTags: ["AcademicPeriod", "AcademicYears", "AcademicOverview", "Offerings"],
+      invalidatesTags: [
+        "AcademicPeriod",
+        "AcademicYears",
+        "AcademicOverview",
+        "Offerings",
+        "LecturerDashboard",
+      ],
     }),
     saveAcademicPeriod: build.mutation<
       AcademicPeriodItem,
@@ -177,7 +183,7 @@ export const academicApi = authApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["Offerings", "Assignments", "AcademicOverview"],
+      invalidatesTags: ["Offerings", "Assignments", "AcademicOverview", "LecturerDashboard"],
     }),
     updateCourseOffering: build.mutation<
       CourseOfferingItem,
@@ -194,14 +200,14 @@ export const academicApi = authApi.injectEndpoints({
         method: "PATCH",
         body,
       }),
-      invalidatesTags: ["Offerings"],
+      invalidatesTags: ["Offerings", "LecturerDashboard"],
     }),
     deleteCourseOffering: build.mutation<void, string>({
       query: (id) => ({
         url: `/api/academic/offerings/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Offerings", "Assignments", "AcademicOverview"],
+      invalidatesTags: ["Offerings", "Assignments", "AcademicOverview", "LecturerDashboard"],
     }),
     getLecturerAssignments: build.query<
       LecturerAssignmentItem[],
@@ -230,7 +236,7 @@ export const academicApi = authApi.injectEndpoints({
         method: "POST",
         body: body || {},
       }),
-      invalidatesTags: ["Assignments", "Offerings"],
+      invalidatesTags: ["Assignments", "Offerings", "LecturerDashboard"],
     }),
     createLecturerAssignment: build.mutation<
       LecturerAssignmentItem,
@@ -246,7 +252,7 @@ export const academicApi = authApi.injectEndpoints({
         method: "POST",
         body,
       }),
-      invalidatesTags: ["Assignments", "Offerings"],
+      invalidatesTags: ["Assignments", "Offerings", "LecturerDashboard"],
     }),
     updateLecturerAssignment: build.mutation<
       LecturerAssignmentItem,
@@ -262,14 +268,14 @@ export const academicApi = authApi.injectEndpoints({
         method: "PATCH",
         body,
       }),
-      invalidatesTags: ["Assignments", "Offerings"],
+      invalidatesTags: ["Assignments", "Offerings", "LecturerDashboard"],
     }),
     revokeLecturerAssignment: build.mutation<void, string>({
       query: (id) => ({
         url: `/api/academic/assignments/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Assignments", "Offerings"],
+      invalidatesTags: ["Assignments", "Offerings", "LecturerDashboard"],
     }),
   }),
 });

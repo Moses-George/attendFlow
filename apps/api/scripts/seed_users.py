@@ -192,7 +192,8 @@ async def seed_users() -> None:
                 department=csc_dept.name,
                 department_id=csc_dept.id,
                 programme=csc_dept.name,
-                admission_year=2023,
+                entry_academic_session="2026/2027",
+                programme_duration_years=4,
             ),
         )
         await create_if_missing(
@@ -312,7 +313,8 @@ async def seed_users() -> None:
                             department=dept.name,
                             department_id=dept.id,
                             programme=dept.name,
-                            admission_year=year,
+                            entry_academic_session=f"{year}/{year + 1}",
+                            programme_duration_years=4,
                         ),
                     )
 

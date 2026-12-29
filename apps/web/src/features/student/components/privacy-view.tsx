@@ -111,7 +111,7 @@ export function PrivacyView() {
               {user?.device_linked ? "Phone linked" : "No phone linked"}
             </h2>
             <p className="mb-0 mt-1 text-[13px] leading-relaxed text-[#5a6d70]">
-              Attendance check-ins use the device registered to your account. Device replacement requests are reviewed by your institution.
+              Code-based check-ins currently verify your signed-in account, course registration, and session code. Device proof is not part of check-in yet; device replacement requests are reviewed by your institution.
             </p>
           </div>
 

@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { AssistantView, EarlyWarningView, OutreachView, ReportsView } from "@/features/lecturer/components/insights-views";
-import { CourseDetailView, CoursesView, SessionStartView } from "@/features/lecturer/components/courses-view";
+import {
+  AssignedCourseDetailView, CoursesView, SessionStartView,
+} from "@/features/lecturer/components/courses-view";
 import { AttemptReviewView, CorrectionReviewView, FlagReviewView, ReviewQueueView } from "@/features/lecturer/components/review-views";
-import { FinaliseView, LiveSessionView, ProjectorView, RoomHeadcountView } from "@/features/lecturer/components/session-views";
-import { lecturerCourses } from "@/features/lecturer/data/demo-data";
+import { LiveSessionView, ProjectorView, RoomHeadcountView } from "@/features/lecturer/components/session-views";
 
 export default async function LecturerSubPage({
   params,
@@ -16,22 +18,24 @@ export default async function LecturerSubPage({
   switch (route) {
     case "courses":
       return <CoursesView />;
-    case "courses/csc-401":
-    case "courses/csc-403":
-    case "courses/csc-405": {
-      const course = lecturerCourses.find((item) => item.slug === slug[1]);
-      return course ? <CourseDetailView course={course} /> : notFound();
-    }
     case "sessions/new":
-      return <SessionStartView />;
+      return (
+        <Suspense fallback={<div className="py-12 text-center text-[13px] text-[#78898c]">Loading session setup…</div>}>
+          <SessionStartView />
+        </Suspense>
+      );
     case "sessions/live":
       return <LiveSessionView />;
+    case "finalise":
+      return <LiveSessionView />;
     case "projector":
-      return <ProjectorView />;
+      return (
+        <Suspense fallback={<div className="grid min-h-svh place-items-center text-[13px] text-[#78898c]">Loading projector…</div>}>
+          <ProjectorView />
+        </Suspense>
+      );
     case "headcount":
       return <RoomHeadcountView />;
-    case "finalise":
-      return <FinaliseView />;
     case "review":
       return <ReviewQueueView />;
     case "review/attempt":
@@ -49,6 +53,12 @@ export default async function LecturerSubPage({
     case "reports":
       return <ReportsView />;
     default:
+      if (slug[0] === "courses" && slug.length === 2) {
+        return <AssignedCourseDetailView courseSlug={slug[1]} />;
+      }
+      if (slug[0] === "sessions" && slug.length === 2) {
+        return <LiveSessionView sessionId={slug[1]} />;
+      }
       return notFound();
   }
 }

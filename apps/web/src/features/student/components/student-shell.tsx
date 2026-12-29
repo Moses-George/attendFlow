@@ -29,9 +29,10 @@ import {
   SidebarSectionLabel,
 } from "@/components/workspace-sidebar";
 import { WorkspaceDialog } from "@/components/workspace-dialog";
-import { DemoLabel } from "@/components/workspace-ui";
 import { RoleSwitcher } from "@/components/role-switcher";
 import { CurrentAcademicPeriodLabel } from "@/components/current-academic-period-label";
+import { getStudentAcademicStanding } from "@/features/auth/student-academic-standing";
+import { useGetCurrentAcademicPeriodQuery } from "@/store/api/reference-api";
 
 const primaryNavigation: {
   label: string;
@@ -72,6 +73,7 @@ export function StudentShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const { data: user } = useGetSessionQuery();
+  const { data: currentAcademicPeriod } = useGetCurrentAcademicPeriodQuery();
   const { showError } = useToast();
   const [signOut, { isLoading }] = useSignOutMutation();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -81,6 +83,10 @@ export function StudentShell({ children }: { children: ReactNode }) {
   const fullName = [user?.first_name, user?.last_name].filter(Boolean).join(" ").trim() || "Student";
   const matric = user?.student_profile?.matric_number ?? "Student account";
   const initials = initialsFromName(fullName);
+  const academicStanding = getStudentAcademicStanding(
+    user?.student_profile,
+    currentAcademicPeriod?.academic_year_label,
+  );
 
   async function handleSignOut() {
     setMenuOpen(false);
@@ -189,6 +195,15 @@ export function StudentShell({ children }: { children: ReactNode }) {
                 <p className="m-0 truncate font-mono text-[10px] text-[#5a6d70]">
                   {matric}
                 </p>
+                <p className="m-0 mt-0.5 truncate text-[10px] text-[#78898c]">
+                  {academicStanding
+                    ? `${academicStanding.currentLevel ?? "Not yet started"} · ${
+                        academicStanding.expectedGraduationSession
+                          ? `Graduation ${academicStanding.expectedGraduationSession}`
+                          : "Programme duration not set"
+                      }`
+                    : "Academic standing not set"}
+                </p>
               </div>
             </div>
           </div>
@@ -268,7 +283,6 @@ export function StudentShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="relative flex shrink-0 items-center gap-3">
-          <DemoLabel />
           <span className="hidden text-[12px] text-[#5a6d70] xl:inline">
             <CurrentAcademicPeriodLabel />
           </span>

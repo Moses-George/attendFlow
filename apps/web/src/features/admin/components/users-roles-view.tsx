@@ -30,7 +30,12 @@ import { useToast } from "@/components/toast-provider";
 import { useGetSessionQuery } from "@/features/auth/api/auth-api";
 import { getApiErrorMessage } from "@/features/auth/api/error-message";
 import { isAdminRole, type AuthUser, type UserRole } from "@/features/auth/auth-types";
-import { useGetDepartmentsQuery, useGetFacultiesQuery } from "@/store/api/reference-api";
+import { getStudentAcademicStanding } from "@/features/auth/student-academic-standing";
+import {
+  useGetCurrentAcademicPeriodQuery,
+  useGetDepartmentsQuery,
+  useGetFacultiesQuery,
+} from "@/store/api/reference-api";
 import {
   useCreateAdminUserMutation,
   useGetAdminUsersQuery,
@@ -169,6 +174,7 @@ export function UsersRolesView() {
 
   const { data: faculties = [] } = useGetFacultiesQuery();
   const { data: allDepartments = [] } = useGetDepartmentsQuery();
+  const { data: currentAcademicPeriod } = useGetCurrentAcademicPeriodQuery();
 
   // Filters
   const [search, setSearch] = useState("");
@@ -222,6 +228,8 @@ export function UsersRolesView() {
   const [invFacultyId, setInvFacultyId] = useState("");
   const [invDeptId, setInvDeptId] = useState("");
   const [invMatric, setInvMatric] = useState("");
+  const [invEntryAcademicSession, setInvEntryAcademicSession] = useState("");
+  const [invProgrammeDuration, setInvProgrammeDuration] = useState("");
   const [invStaffNumber, setInvStaffNumber] = useState("");
   const [invAcademicTitle, setInvAcademicTitle] = useState("Dr.");
   const [invJobTitle, setInvJobTitle] = useState("Department Administrator");
@@ -233,6 +241,8 @@ export function UsersRolesView() {
   const [editFacultyId, setEditFacultyId] = useState("");
   const [editDeptId, setEditDeptId] = useState("");
   const [editMatric, setEditMatric] = useState("");
+  const [editEntryAcademicSession, setEditEntryAcademicSession] = useState("");
+  const [editProgrammeDuration, setEditProgrammeDuration] = useState("");
   const [editStaffNumber, setEditStaffNumber] = useState("");
   const [editAcademicTitle, setEditAcademicTitle] = useState("");
   const [editJobTitle, setEditJobTitle] = useState("");
@@ -263,6 +273,8 @@ export function UsersRolesView() {
     setInvFacultyId(defaultFac?.id ?? "");
     setInvDeptId(defaultFac?.departments[0]?.id ?? allDepartments[0]?.id ?? "");
     setInvMatric("");
+    setInvEntryAcademicSession("");
+    setInvProgrammeDuration("");
     setInvStaffNumber("");
     setInvAcademicTitle("Dr.");
     setInvJobTitle("Department Administrator");
@@ -334,6 +346,10 @@ export function UsersRolesView() {
               matric_number: invMatric.trim() || null,
               faculty_id: invFacultyId || null,
               department_id: invDeptId || null,
+              entry_academic_session: invEntryAcademicSession.trim() || null,
+              programme_duration_years: invProgrammeDuration
+                ? Number(invProgrammeDuration)
+                : null,
             }
           : undefined,
         lecturer_profile: invRoles.includes("lecturer")
@@ -374,6 +390,10 @@ export function UsersRolesView() {
     setEditFacultyId(org.facultyId ?? faculties[0]?.id ?? "");
     setEditDeptId(org.departmentId ?? "");
     setEditMatric(target.student_profile?.matric_number ?? "");
+    setEditEntryAcademicSession(target.student_profile?.entry_academic_session ?? "");
+    setEditProgrammeDuration(
+      target.student_profile?.programme_duration_years?.toString() ?? "",
+    );
     setEditStaffNumber(
       target.lecturer_profile?.staff_number ?? target.admin_profile?.staff_number ?? "",
     );
@@ -415,6 +435,10 @@ export function UsersRolesView() {
               matric_number: editMatric.trim() || null,
               faculty_id: editFacultyId || null,
               department_id: editDeptId || null,
+              entry_academic_session: editEntryAcademicSession.trim() || null,
+              programme_duration_years: editProgrammeDuration
+                ? Number(editProgrammeDuration)
+                : null,
             }
           : undefined,
         lecturer_profile: editRoles.includes("lecturer")
@@ -593,6 +617,10 @@ export function UsersRolesView() {
                   : u.roles.includes("it_admin")
                     ? "IT & privacy operations"
                     : "Unassigned");
+              const standing = getStudentAcademicStanding(
+                u.student_profile,
+                currentAcademicPeriod?.academic_year_label,
+              );
               return [
                 <span className="flex items-center gap-2.5" key="user">
                   <span
@@ -608,8 +636,19 @@ export function UsersRolesView() {
                     <span className="block truncate text-[11px] text-[#78898c]">{u.email}</span>
                   </span>
                 </span>,
-                <span className="font-mono text-[11px] text-[#4f6366]" key="id">
-                  {getPrimaryIdentifier(u)}
+                <span className="block text-[11px] text-[#4f6366]" key="id">
+                  <span className="font-mono">{getPrimaryIdentifier(u)}</span>
+                  {u.student_profile ? (
+                    <span className="mt-1 block font-sans text-[10px] text-[#78898c]">
+                      {u.student_profile.entry_academic_session
+                        ? `Entry ${u.student_profile.entry_academic_session}`
+                        : "Entry session not set"}
+                      {standing?.currentLevel ? ` · ${standing.currentLevel}` : ""}
+                      {standing?.expectedGraduationSession
+                        ? ` · Graduation ${standing.expectedGraduationSession}`
+                        : ""}
+                    </span>
+                  ) : null}
                 </span>,
                 <span className="flex flex-wrap gap-1" key="roles">
                   {u.roles.map((r) => (
@@ -793,6 +832,28 @@ export function UsersRolesView() {
                     value={invMatric}
                   />
                 </label>
+                <label className={labelClass}>
+                  Entry academic session
+                  <input
+                    className={fieldClass}
+                    maxLength={9}
+                    onChange={(e) => setInvEntryAcademicSession(e.target.value)}
+                    placeholder="e.g. 2025/2026"
+                    value={invEntryAcademicSession}
+                  />
+                </label>
+                <label className={labelClass}>
+                  Programme duration (years)
+                  <input
+                    className={fieldClass}
+                    max={10}
+                    min={1}
+                    onChange={(e) => setInvProgrammeDuration(e.target.value)}
+                    placeholder="e.g. 4"
+                    type="number"
+                    value={invProgrammeDuration}
+                  />
+                </label>
               </>
             ) : null}
 
@@ -936,6 +997,30 @@ export function UsersRolesView() {
                       disabled={!isSchoolAdmin}
                       onChange={(e) => setEditMatric(e.target.value)}
                       value={editMatric}
+                    />
+                  </label>
+                  <label className={labelClass}>
+                    Entry academic session
+                    <input
+                      className={fieldClass}
+                      disabled={!isSchoolAdmin}
+                      maxLength={9}
+                      onChange={(e) => setEditEntryAcademicSession(e.target.value)}
+                      placeholder="e.g. 2025/2026"
+                      value={editEntryAcademicSession}
+                    />
+                  </label>
+                  <label className={labelClass}>
+                    Programme duration (years)
+                    <input
+                      className={fieldClass}
+                      disabled={!isSchoolAdmin}
+                      max={10}
+                      min={1}
+                      onChange={(e) => setEditProgrammeDuration(e.target.value)}
+                      placeholder="e.g. 4"
+                      type="number"
+                      value={editProgrammeDuration}
                     />
                   </label>
                 </>

@@ -27,7 +27,9 @@ import {
 import { TrendLineChart } from "@/components/workspace-charts";
 import { StatusBadge } from "@/components/workspace-ui";
 import { Select } from "@/components/ui/select";
-import { auditEvents, fairnessSlices, privacyRequests, systemServices } from "../data/demo-data";
+import { getApiErrorMessage } from "@/features/auth/api/error-message";
+import { useGetAdminAuditEventsQuery } from "@/store/api/admin-audit-api";
+import { fairnessSlices, privacyRequests, systemServices } from "../data/demo-data";
 
 export function FairnessView() {
   const fairnessCsv = [
@@ -122,38 +124,50 @@ export function FairnessView() {
 
 export function AuditView() {
   const [query, setQuery] = useState("");
-  const [eventType, setEventType] = useState("All");
-  const auditCsv = [
-    "time,actor,action,target,detail",
-    ...auditEvents.map((event) =>
-      [event.time, event.actor, event.action, event.target, event.detail]
-        .map((value) => `"${value.replaceAll('"', '""')}"`)
-        .join(","),
-    ),
-  ].join("\n");
-
-  const rows = useMemo(
-    () =>
-      auditEvents.filter(
-        (event) =>
-          `${event.time} ${event.actor} ${event.action} ${event.target} ${event.detail}`
-            .toLowerCase()
-            .includes(query.toLowerCase()) &&
-          (eventType === "All" || event.action === eventType),
+  const [method, setMethod] = useState<"All" | "POST" | "PUT" | "PATCH" | "DELETE">("All");
+  const [page, setPage] = useState(0);
+  const pageSize = 10;
+  const {
+    currentData: auditPage,
+    isFetching,
+    isError,
+    error,
+  } = useGetAdminAuditEventsQuery(
+    { search: query, method, offset: page * pageSize, limit: pageSize },
+  );
+  const events = useMemo(() => auditPage?.events ?? [], [auditPage?.events]);
+  const pageCount = Math.max(1, Math.ceil((auditPage?.total_count ?? 0) / pageSize));
+  const auditCsv = useMemo(
+    () => [
+      "time,actor,email,role,method,action,resource,target_id",
+      ...events.map((event) =>
+        [
+          event.created_at ?? "",
+          event.actor_name,
+          event.actor_email,
+          event.actor_role,
+          event.method,
+          event.action,
+          event.resource,
+          event.target_id ?? "",
+        ]
+          .map((value) => `"${value.replaceAll('"', '""')}"`)
+          .join(","),
       ),
-    [eventType, query],
+    ].join("\n"),
+    [events],
   );
 
   return (
     <div>
       <AdminPageHeader
         action={
-          <AdminDownloadButton contents={auditCsv} filename="attendflow-audit-demo.csv" variant="secondary">
+          <AdminDownloadButton contents={auditCsv} filename="attendflow-audit-page.csv" variant="secondary">
             <Download aria-hidden="true" size={14} />
-            Export records
+            Export current page
           </AdminDownloadButton>
         }
-        description="Append-only events · Times shown in institution timezone"
+        description="Committed administrator changes · The log records actor, role, action, resource, and timestamp without storing request contents."
         eyebrow="Governance / Audit"
         title="Audit trail"
       />
@@ -164,79 +178,111 @@ export function AuditView() {
           <input
             aria-label="Search audit events"
             className="h-7 w-full border-0 bg-transparent text-[13px] text-[#0f2426] outline-none placeholder:text-[#8c9c9e]"
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setPage(0);
+            }}
             placeholder="Search actor, record, or event…"
             value={query}
           />
         </div>
         <div className="flex flex-wrap items-center gap-2.5 border-l border-[#edf1f0] pl-3 text-[12px] text-[#5a6d70]">
           <div className="flex items-center gap-1.5">
-            <span>Event</span>
+            <span>Method</span>
             <Select
               align="end"
-              ariaLabel="Filter event type"
+              ariaLabel="Filter audit method"
               className="w-[155px]"
-              onValueChange={setEventType}
-              options={["All", ...auditEvents.map((event) => event.action)]}
+              onValueChange={(value) => {
+                setMethod(value as typeof method);
+                setPage(0);
+              }}
+              options={["All", "POST", "PUT", "PATCH", "DELETE"]}
               size="sm"
-              value={eventType}
-            />
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span>Date</span>
-            <Select
-              align="end"
-              ariaLabel="Filter by date"
-              className="w-[136px]"
-              defaultValue="1–7 Dec 2026"
-              options={["1–7 Dec 2026", "Last 30 days"]}
-              size="sm"
-            />
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span>Course</span>
-            <Select
-              align="end"
-              ariaLabel="Filter by course"
-              className="w-[100px]"
-              defaultValue="All"
-              options={["All", "CSC 401"]}
-              size="sm"
+              value={method}
             />
           </div>
         </div>
       </div>
 
       <AdminCard className="mb-5" title="Audit events">
-        <AdminTable
-          headers={["Time", "Actor", "Action", "Target", "Reason / detail"]}
-          rows={rows.map((event) => [
-            <span className="font-mono text-[11px] text-[#5a6d70] tabular-nums" key="t">{event.time}</span>,
-            <span className="font-medium text-[#0f2426]" key="a">{event.actor}</span>,
-            <StatusBadge dot={false} key="act" tone="neutral">{event.action}</StatusBadge>,
-            <span className="rounded border border-[#e4e8e7] bg-[#f8faf9] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#0f2426]" key="tgt">
-              {event.target}
-            </span>,
-            <Link className="text-[12px] font-medium text-[#0d7c6e] hover:underline" href="/admin/audit" key={event.target}>
-              {event.detail}
-            </Link>,
-          ])}
-        />
-        <TableFooter count={rows.length} />
+        {isError ? (
+          <AdminNotice title="Could not load audit events" tone="red">
+            {getApiErrorMessage(error, "Audit events could not be loaded.")}
+          </AdminNotice>
+        ) : isFetching ? (
+          <p className="m-0 py-5 text-center text-[12px] text-[#78898c]">
+            Loading audit events…
+          </p>
+        ) : events.length === 0 ? (
+          <p className="m-0 py-5 text-center text-[12px] text-[#78898c]">
+            No audit events match this search.
+          </p>
+        ) : (
+          <>
+            <AdminTable
+              headers={["Time", "Actor", "Action", "Resource", "Target"]}
+              rows={events.map((event) => [
+                <span className="font-mono text-[11px] text-[#5a6d70] tabular-nums" key="time">
+                  {event.created_at
+                    ? new Date(event.created_at).toLocaleString()
+                    : "—"}
+                </span>,
+                <span className="block min-w-0" key="actor">
+                  <span className="block truncate text-[12px] font-medium text-[#0f2426]">
+                    {event.actor_name}
+                  </span>
+                  <span className="block truncate text-[11px] text-[#78898c]">
+                    {event.actor_email} · {event.actor_role.replaceAll("_", " ")}
+                  </span>
+                </span>,
+                <span className="block min-w-0" key="action">
+                  <span className="block text-[12px] font-medium text-[#0f2426]">
+                    {event.action.replaceAll("_", " ")}
+                  </span>
+                  <StatusBadge dot={false} tone="neutral">{event.method}</StatusBadge>
+                </span>,
+                <span className="break-all font-mono text-[11px] text-[#5a6d70]" key="resource">
+                  {event.resource}
+                </span>,
+                <span className="font-mono text-[11px] text-[#5a6d70]" key="target">
+                  {event.target_id || "—"}
+                </span>,
+              ])}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#edf1f0] px-1 pt-3">
+              <span className="text-[11px] text-[#5a6d70]" aria-live="polite">
+                Showing {page * pageSize + 1}–
+                {Math.min((page + 1) * pageSize, auditPage?.total_count ?? 0)} of{" "}
+                {auditPage?.total_count ?? 0} events
+              </span>
+              <div className="flex items-center gap-2">
+                <AdminButton
+                  disabled={page === 0 || isFetching}
+                  onClick={() => setPage((current) => current - 1)}
+                  variant="secondary"
+                >
+                  Previous
+                </AdminButton>
+                <span className="text-[11px] font-medium tabular-nums text-[#4f6366]">
+                  Page {page + 1} of {pageCount}
+                </span>
+                <AdminButton
+                  disabled={page >= pageCount - 1 || isFetching}
+                  onClick={() => setPage((current) => current + 1)}
+                  variant="secondary"
+                >
+                  Next
+                </AdminButton>
+              </div>
+            </div>
+          </>
+        )}
       </AdminCard>
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(300px,0.75fr)]">
-        <AdminCard description="Exact decision inputs preserved for replay" title="Replayable, not editable">
-          <pre className="m-0 overflow-x-auto rounded-lg border border-[#e4e8e7] bg-[#f8faf9] p-3.5 font-mono text-[11px] leading-relaxed text-[#3a5054]">
-{`Attempt:     AF-021-104   Stage: A    Model: risk-v1.3
-Feature set: fs-v2        Policy: v2.1  Load: Normal
-Reason code: NEW_DEVICE · Device trust age: 0 days`}
-          </pre>
-        </AdminCard>
-        <AdminNotice title="Audit integrity">
-          Corrections append new events. Original values, actor, reason, and timestamps remain available. Sensitive evidence is permission-scoped.
-        </AdminNotice>
-      </div>
+      <AdminNotice title="Audit record scope">
+        Successful state-changing requests in administration and academic management are recorded when their database transaction commits. Request bodies and secrets are not stored in audit records.
+      </AdminNotice>
     </div>
   );
 }

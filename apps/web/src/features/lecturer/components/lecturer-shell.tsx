@@ -58,7 +58,7 @@ function activeLink(pathname: string, href: string) {
 function pageTitle(pathname: string) {
   const match = allNav.find(({ href }) => activeLink(pathname, href));
   if (pathname.startsWith("/lecturer/sessions/new")) return "Start session";
-  if (pathname.startsWith("/lecturer/sessions/live")) return "Live session control";
+  if (pathname.startsWith("/lecturer/sessions")) return "Attendance sessions";
   if (pathname.startsWith("/lecturer/headcount")) return "Room headcount";
   if (pathname.startsWith("/lecturer/finalise")) return "Finalise session";
   if (pathname.startsWith("/lecturer/early-warning/outreach")) return "Support outreach";
@@ -85,6 +85,11 @@ export function LecturerShell({ children }: { children: ReactNode }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const isProjector = pathname === "/lecturer/projector";
+  const isAttendancePage =
+    pathname === "/lecturer" ||
+    pathname.startsWith("/lecturer/courses") ||
+    pathname.startsWith("/lecturer/sessions");
+  const showDemoLabel = !isAttendancePage;
 
   async function handleSignOut() {
     setMenuOpen(false);
@@ -260,7 +265,7 @@ export function LecturerShell({ children }: { children: ReactNode }) {
         </div>
 
         <div className="relative flex shrink-0 items-center gap-3">
-          <DemoLabel />
+          {showDemoLabel ? <DemoLabel /> : null}
           <span className="hidden text-[12px] text-[#5a6d70] xl:inline">
             <CurrentAcademicPeriodLabel />
           </span>
@@ -306,7 +311,7 @@ export function LecturerShell({ children }: { children: ReactNode }) {
       >
         <div className="mx-auto w-full max-w-[1380px] px-4 py-6 sm:px-6 sm:py-7 lg:px-8">
           <div className="mb-4 flex justify-end lg:hidden">
-            <DemoLabel />
+            {showDemoLabel ? <DemoLabel /> : null}
           </div>
           {children}
         </div>

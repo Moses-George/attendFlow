@@ -43,7 +43,8 @@ export type StudentProfile = {
   faculty_id: string | null;
   department_id: string | null;
   programme: string | null;
-  admission_year: number | null;
+  entry_academic_session: string | null;
+  programme_duration_years: number | null;
 };
 
 export type LecturerProfile = {

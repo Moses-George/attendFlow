@@ -8,6 +8,7 @@ import {
   Check,
   ChevronDown,
   ClipboardList,
+  ClipboardCheck,
   Cog,
   FileSpreadsheet,
   Fingerprint,
@@ -62,6 +63,7 @@ const navGroups: NavGroup[] = [
     title: "Access & Data",
     roles: ["school_admin", "department_admin"],
     items: [
+      { label: "Student registrations", href: "/admin/registrations", icon: ClipboardCheck },
       { label: "Registration imports", href: "/admin/imports", icon: FileSpreadsheet },
       { label: "Users and roles", href: "/admin/users", icon: Users },
     ],
@@ -102,6 +104,7 @@ function pageLabel(pathname: string) {
   if (pathname.startsWith("/admin/models/rollback-complete")) return "Rollback complete";
   if (pathname.startsWith("/admin/models/rollback")) return "Rollback confirmation";
   if (pathname.startsWith("/admin/imports")) return "Registration imports";
+  if (pathname.startsWith("/admin/registrations")) return "Student registrations";
   return item.label;
 }
 
@@ -323,9 +326,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
       {/* Mobile Bottom Nav */}
       <nav
         aria-label="Admin mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-[#e4e8e7] bg-white/95 px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-start overflow-x-auto border-t border-[#e4e8e7] bg-white/95 px-1 pb-[max(env(safe-area-inset-bottom),6px)] pt-1.5 backdrop-blur-md lg:hidden"
       >
-        {visibleNavItems.slice(0, 5).map(({ label, href, icon: Icon }) => {
+        {visibleNavItems.map(({ label, href, icon: Icon }) => {
           const active = isActive(pathname, href);
           const shortLabel =
             label === "Academic setup"
@@ -336,6 +339,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   ? "Staff"
                   : label === "Registration imports"
                     ? "Imports"
+                    : label === "Student registrations"
+                      ? "Registrations"
                     : label === "Users and roles"
                       ? "Users"
                       : label === "Attendance policies"
@@ -352,7 +357,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           return (
             <Link
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[10px] ${
+              className={`flex min-h-11 min-w-[64px] flex-none flex-col items-center justify-center gap-0.5 rounded-lg text-[10px] ${
                 active ? "font-semibold text-[#0d7c6e]" : "text-[#5a6d70]"
               }`}
               href={href}
